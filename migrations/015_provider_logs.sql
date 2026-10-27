@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS provider_logs (id BIGSERIAL PRIMARY KEY, provider TEXT NOT NULL, reg_no TEXT, ok BOOLEAN NOT NULL, error TEXT, latency_ms INT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())

@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS eval_runs (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), model TEXT, prompt_version INT, score NUMERIC, results JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now())

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS prompt_versions_uq ON prompt_versions (key, version)

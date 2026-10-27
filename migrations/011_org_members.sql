@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS org_members (org_id UUID NOT NULL REFERENCES orgs(id) ON DELETE CASCADE, email TEXT NOT NULL, user_id TEXT, role TEXT NOT NULL DEFAULT 'member', created_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (org_id, email))

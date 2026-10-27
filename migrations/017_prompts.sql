@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS prompt_versions (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), key TEXT NOT NULL, version INT NOT NULL, body TEXT NOT NULL, active BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now())

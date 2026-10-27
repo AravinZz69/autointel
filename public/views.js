@@ -1,120 +1,92 @@
 (function () {
-  const A = window.A, e = A.esc, $ = A.$;
-
-  const CHIPS = {
-    consumer: ['What should I take care of for this vehicle in the next 30 days?', 'Explain my vehicle status in simple language.'],
-    dealer: ['Generate a pre-purchase checklist based only on the verified information.', 'List the items that need manual verification.'],
-    insurance: ['Which vehicles need attention soon?', 'Which policies expire first?'],
-    service: ['Create a follow-up list based on renewal dates.', 'Which vehicles are most overdue?'],
-  };
-
-  function ansHtml(j) {
-    const acts = (j.actions || []).map((a) => `<li><b>${e(a.title)}</b>${a.due ? ' · ' + e(a.due) : ''} <span class="badge ${a.priority === 'high' ? 'expired' : a.priority === 'medium' ? 'due_soon' : 'valid'}">${e(a.priority || '')}</span></li>`).join('');
-    const ver = (j.needs_verification || []).map((x) => `<li>${e(x)}</li>`).join('');
-    return `<div class="ans"><p style="margin:0;white-space:pre-wrap">${e(j.answer)}</p>${acts ? '<h3 style="margin-top:12px">Suggested actions</h3><ul>' + acts + '</ul>' : ''}${ver ? '<h3 style="margin-top:12px">Needs manual verification</h3><ul>' + ver + '</ul>' : ''}<p class="mute" style="font-size:12px;margin:12px 0 0">Confidence: ${e(j.confidence || 'n/a')}. AI interprets verified data and is not the source of truth.</p></div>`;
-  }
-
-  function advisorBox(vid) {
-    const role = A.me.profile.role;
-    return `<div class="chips">${(CHIPS[role] || CHIPS.consumer).map((c) => `<span class="chip" data-q="${e(c)}">${e(c)}</span>`).join('')}</div><div class="row"><input id="aq" placeholder="Ask about ${vid ? 'this vehicle' : 'your vehicles'}…"><button class="btn p" id="ab">Ask</button></div><div id="ao"></div>`;
-  }
-  function wireAdvisor(vid) {
-    const run = (q) => {
-      if (!q) return;
-      $('#aq').value = q;
-      A.btn($('#ab'), async () => {
-        $('#ab').textContent = 'Thinking…';
-        $('#ao').innerHTML = '<div class="skel" style="height:90px;margin-top:12px"></div>';
-        try { $('#ao').innerHTML = ansHtml(await A.api('/advisor', { method: 'POST', body: { vehicle_id: vid || null, question: q } })); }
-        catch (x) { $('#ao').innerHTML = ''; throw x; }
-      });
-    };
-    $('#ab').onclick = () => run($('#aq').value.trim());
-    $('#aq').onkeydown = (ev) => { if (ev.key === 'Enter') run($('#aq').value.trim()); };
-    document.querySelectorAll('.chip[data-q]').forEach((c) => (c.onclick = () => run(c.dataset.q)));
-  }
-
-  A.views.advisor = async () => {
-    A.main(`<div class="head"><div><h1>AI Vehicle Advisor</h1><p>Answers use only the vehicle data in your garage. Anything missing is flagged for verification.</p></div></div><div class="card">${advisorBox(null)}</div>`);
-    wireAdvisor(null);
-  };
-
-  const REVIEW = { rc: [['rc_expiry', 'RC validity', 'date'], ['owner_name', 'Owner name', 'text']], insurance: [['insurance_provider', 'Insurer', 'text'], ['insurance_expiry', 'Insurance expiry', 'date']], puc: [['puc_expiry', 'PUC expiry', 'date']], fitness: [['fitness_expiry', 'Fitness expiry', 'date']], other: [] };
-  const DT = { rc: 'RC', insurance: 'Insurance', puc: 'PUC', fitness: 'Fitness', other: 'Other' };
-
-  A.views.vehicle = async (id) => {
-    const v = await A.api('/vehicles/' + id);
-    const h = v.health;
-    const docRow = (d) => {
-      const fields = REVIEW[d.doc_type] || [];
-      const ex = d.extracted || {};
-      const review = d.status !== 'confirmed' && fields.length ? `<form class="f" data-doc="${d.id}" style="margin:10px 0 4px">${fields.map((f) => `<div><label>${f[1]}</label><input name="${f[0]}" type="${f[2]}" value="${e(ex[f[0]] || '')}"></div>`).join('')}<div style="align-self:end"><button class="btn p s" type="submit">Confirm & apply</button></div></form>` : '';
-      return `<div style="display:block"><div class="row" style="justify-content:space-between"><div><b>${e(DT[d.doc_type] || d.doc_type)}</b> · <a href="/api/documents/file?id=${d.id}" target="_blank">${e(d.filename)}</a> ${A.badge(d.status)}${d.confidence != null ? ` <small class="mute">confidence ${Math.round(d.confidence * 100)}%</small>` : ''}</div><button class="btn s d" data-deldoc="${d.id}">Delete</button></div>${review}</div>`;
-    };
-    A.main(`<p><a href="#/vehicles">← All vehicles</a></p>
-<div class="head"><div class="row">${A.ring(h.score, true)}<div><span class="plate">${e(v.reg_no)}</span><h1 style="margin-top:6px">${e(v.make)} ${e(v.model)} <small class="mute" style="font-size:16px">${e(v.variant || '')}</small></h1><p>${A.badge(h.grade)} ${e(v.fuel || '')} · ${e(v.mfg_year || '')} · ${v.odometer ? v.odometer.toLocaleString() + ' km' : ''} · Source: ${e(v.source)} ${v.verified ? '<span class="badge valid">Verified by document</span>' : '<span class="badge unknown">Unverified</span>'}</p></div></div><button class="btn d" id="del">Delete</button></div>
-<div class="grid g2"><div class="card"><h2>Compliance checks</h2><table><thead><tr><th>Item</th><th>Date</th><th>Status</th></tr></thead><tbody>${h.items.map((i) => `<tr><td>${e(i.label)}</td><td><input type="date" value="${e(i.date || '')}" data-k="${i.key}"></td><td>${A.badge(i.status)}<br><small class="mute">${A.when(i.days)}</small></td></tr>`).join('')}</tbody></table>${h.flags.length ? '<h3 style="margin-top:16px">Flags</h3><ul style="margin:0;padding-left:18px">' + h.flags.map((f) => `<li>${e(f)}</li>`).join('') + '</ul>' : ''}</div>
-<div class="card"><h2>Ask AI about this vehicle</h2>${advisorBox(id)}</div></div>
-<div class="grid g2" style="margin-top:16px"><div class="card"><h2>Documents</h2><form id="up" class="row"><select name="doc_type" style="max-width:150px"><option value="rc">RC</option><option value="insurance">Insurance</option><option value="puc">PUC</option><option value="fitness">Fitness</option><option value="other">Other</option></select><input type="file" name="file" accept="image/png,image/jpeg,image/webp,application/pdf" required><button class="btn p" type="submit">Upload & extract</button></form><p class="mute" style="font-size:13px">Images are read by AI. Review and confirm values before they update the vehicle.</p><div class="list">${v.documents.length ? v.documents.map(docRow).join('') : '<div class="empty">No documents yet.</div>'}</div></div>
-<div class="card"><h2>Reports</h2><div class="row"><select id="aud" style="max-width:180px"><option value="owner">For owner</option><option value="dealer">For dealer</option><option value="insurance">For insurance</option><option value="service">For service centre</option></select><button class="btn p" id="gen">Generate report</button></div><div class="list" style="margin-top:10px">${v.reports.length ? v.reports.map((r) => `<div><span>${e(r.audience)} report · <small class="mute">${new Date(r.created_at).toLocaleString()}</small></span><a class="btn s" href="#/report/${r.id}">Open</a></div>`).join('') : '<div class="empty">No reports generated yet.</div>'}</div></div></div>`);
-    wireAdvisor(id);
-    document.querySelectorAll('input[data-k]').forEach((inp) => (inp.onchange = async () => {
-      try { await A.api('/vehicles/' + id, { method: 'PATCH', body: { [inp.dataset.k]: inp.value } }); A.toast('Saved'); A.route(); } catch (x) { A.fail(x); }
-    }));
-    $('#del').onclick = async () => { if (!confirm('Delete this vehicle and its documents?')) return; try { await A.api('/vehicles/' + id, { method: 'DELETE' }); A.go('#/vehicles'); } catch (x) { A.fail(x); } };
-    $('#gen').onclick = (ev) => A.btn(ev.target, async () => {
-      ev.target.textContent = 'Generating…';
-      const r = await A.api('/report', { method: 'POST', body: { vehicle_id: id, audience: $('#aud').value } });
-      A.go('#/report/' + r.id);
-    });
-    $('#up').onsubmit = (ev) => {
-      ev.preventDefault();
-      const btn = ev.target.querySelector('button');
-      A.btn(btn, async () => {
-        btn.textContent = 'Reading document…';
-        const fd = new FormData(ev.target); fd.append('vehicle_id', id);
-        const r = await A.api('/documents/upload', { method: 'POST', form: fd });
-        A.toast(r.note || 'Uploaded. Review the extracted fields.', !!r.note && r.status === 'needs_manual');
-        A.route();
-      });
-    };
-    document.querySelectorAll('form[data-doc]').forEach((f) => (f.onsubmit = (ev) => {
-      ev.preventDefault();
-      A.btn(f.querySelector('button'), async () => {
-        const fields = Object.fromEntries(new FormData(f));
-        await A.api('/documents/confirm', { method: 'POST', body: { id: f.dataset.doc, fields } });
-        A.toast('Applied to vehicle');
-        A.route();
-      });
-    }));
-    document.querySelectorAll('[data-deldoc]').forEach((b) => (b.onclick = async () => {
-      if (!confirm('Delete this document?')) return;
-      try { await A.api('/documents/file?id=' + b.dataset.deldoc, { method: 'DELETE' }); A.route(); } catch (x) { A.fail(x); }
-    }));
-  };
-
-  A.views.report = async (id) => {
-    const r = await A.api('/report?id=' + id);
-    const c = r.content, n = c.narrative || {}, v = c.vehicle, h = c.health;
-    const li = (a) => (a || []).map((x) => `<li>${e(x)}</li>`).join('');
-    A.main(`<div class="no-print row" style="margin-bottom:14px"><a href="#/vehicle/${r.vehicle_id}">← Back</a><button class="btn p s" onclick="window.print()">Print / Save as PDF</button></div>
-<div class="report"><div class="row" style="justify-content:space-between"><div><small class="mute">AutoIntel vehicle report · ${e(r.audience)}</small><h1>${e(v.make)} ${e(v.model)} ${e(v.variant || '')}</h1><span class="plate">${e(v.reg_no)}</span></div>${A.ring(h.score, true)}</div>
-<p>${A.badge(h.grade)} ${e(v.fuel || '')} · ${e(v.year || '')} · Data source: ${e(v.data_source)} (${v.verified ? 'verified' : 'unverified'})</p>
-<h2 style="margin-top:20px">Summary</h2><p>${e(n.summary)}</p>
-<h2>In simple words</h2><p>${e(n.plain_language)}</p>
-<h2>Compliance status</h2><table><thead><tr><th>Item</th><th>Expiry</th><th>Status</th></tr></thead><tbody>${h.items.map((i) => `<tr><td>${e(i.label)}</td><td>${e(i.date || '—')}</td><td>${A.badge(i.status)} <small class="mute">${A.when(i.days)}</small></td></tr>`).join('')}</tbody></table>
-<h2 style="margin-top:20px">Checklist</h2><ul>${li(n.checklist)}</ul>
-${(n.needs_verification || []).length ? '<h2>Needs manual verification</h2><ul>' + li(n.needs_verification) + '</ul>' : ''}
-<p class="note">${e(c.disclaimer)} Generated ${new Date(c.generated_at).toLocaleString()}.</p></div>`);
-  };
-
-  A.views.settings = async () => {
-    const p = A.me.profile;
-    const R = [['consumer', 'Vehicle owner'], ['dealer', 'Used-car dealer'], ['insurance', 'Insurance agent'], ['service', 'Service centre']];
-    A.main(`<div class="head"><div><h1>Profile & role</h1><p>Your role tunes AI answers and report tone.</p></div></div><div class="card" style="max-width:520px"><label>Email</label><input value="${e(A.me.user.email)}" disabled><br><br><label>I am a</label><select id="role">${R.map((r) => `<option value="${r[0]}" ${p.role === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select><br><br><label>Organisation (optional)</label><input id="org" value="${e(p.org_name || '')}" maxlength="80"><p><button class="btn p" id="sv">Save</button></p></div>`);
-    $('#sv').onclick = (ev) => A.btn(ev.target, async () => {
-      const r = await A.api('/me', { method: 'POST', body: { role: $('#role').value, org_name: $('#org').value } });
-      A.me.profile = r.profile; $('#rolebadge').textContent = r.profile.role; A.toast('Profile saved');
-    });
-  };
+ const A=window.A,e=A.esc,$=A.$;
+ const icon=(d)=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+ const icons={dashboard:'M3 3h7v7H3zM14 3h7v4h-7zM14 10h7v11h-7zM3 14h7v7H3z',vehicles:'M5 17l2-6h10l2 6M7 17v2M17 17v2M4 17h16',add:'M12 5v14M5 12h14',documents:'M7 3h7l4 4v14H7zM14 3v5h5M10 13h5M10 17h5',fleet:'M3 12h18M5 12l2-6h10l2 6M6 12v5M18 12v5M4 17h16',provider:'M4 8h16M6 8V5h12v3M6 8v11h12V8M9 12h6M9 15h6',advisor:'M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z',reports:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',reminders:'M18 9a6 6 0 00-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4',workspace:'M3 7h18v14H3zM7 7V4h10v3M3 12h18',admin:'M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7zM9 12l2 2 4-4',settings:'M12 8a4 4 0 100 8 4 4 0 000-8zM19 13a7 7 0 000-2l2-2-2-3-3 1a7 7 0 00-2-1l-1-3h-4L8 6 5 5 3 8l2 2a7 7 0 000 3l-2 2 2 3 3-1a7 7 0 002 1l1 3h4l1-3 3 1 2-3z'};
+ const nav=[['dashboard','Overview','CORE'],['vehicles','Vehicles'],['add','Add vehicle'],['documents','Documents'],['fleet','Dealer & fleet','WORKSPACE'],['workspace','Organisations'],['provider','Data providers','PLATFORM'],['advisor','AI advisor'],['reports','Reports & PDFs'],['reminders','Reminders'],['admin','Admin & audit'],['settings','Settings']];
+ A.icon=icon;
+ A.navLabel=()=>nav;
+ A.shellNav=()=>'<div class="nav-label">Workspace</div>'+nav.map(n=>n[2]?'<div class="nav-label">'+n[2]+'</div><a href="#/'+n[0]+'" data-n="'+n[0]+'">'+icon(icons[n[0]])+n[1]+'</a>':'<a href="#/'+n[0]+'" data-n="'+n[0]+'">'+icon(icons[n[0]])+n[1]+'</a>').join('');
+ A.views.dashboard=async()=>{
+  const d=await A.api('/dashboard'),c=d.counts;
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / OVERVIEW</div><div class="top-actions"><span class="mute">Workspace</span><div class="avatar">'+e((A.me.user.email||'A').slice(0,1).toUpperCase())+'</div></div></div>'+
+  '<div class="head"><div><div class="eyebrow">Vehicle intelligence platform</div><h1>Good to see you back.</h1><p>Here is what needs your attention across your vehicle records.</p></div><a class="btn accent" href="#/add">＋ Add vehicle</a></div>'+
+  '<div class="dark-panel"><span class="spark">AI</span><div class="eyebrow">AutoIntel intelligence layer</div><h2 style="font-size:24px;max-width:560px">From registration to readiness — one workspace.</h2><p>Bring vehicle data, documents, compliance checks and AI guidance into a single trusted workflow.</p><a class="btn accent" href="#/advisor">Open AI advisor ↗</a></div>'+
+  '<div class="grid g4" style="margin-top:15px"><div class="card stat"><span class="overline">Vehicles tracked</span><b>'+c.total+'</b><span>Total records in your garage</span></div><div class="card stat"><span class="overline">Healthy records</span><b style="color:var(--ok)">'+c.healthy+'</b><span>All available checks clear</span></div><div class="card stat"><span class="overline">Due soon</span><b style="color:var(--warn)">'+c.due_soon+'</b><span>Require follow-up</span></div><div class="card stat"><span class="overline">Expired items</span><b style="color:var(--bad)">'+c.expired+'</b><span>Review these records</span></div></div>'+
+  '<div class="grid g2" style="margin-top:15px"><div class="card"><div class="section-head"><div><h2>Priority queue</h2><small>Upcoming expiry and unresolved items</small></div><a class="btn s" href="#/reminders">View all</a></div>'+
+  (d.upcoming.length?'<div class="list">'+d.upcoming.map(u=>'<div><div><b>'+e(u.item)+'</b> <span class="plate">'+e(u.reg_no)+'</span><br><small>'+e(u.label)+' · '+e(A.when(u.days))+'</small></div><div>'+A.badge(u.status)+' <a class="btn s" href="#/vehicle/'+u.vehicle_id+'">Review</a></div></div>').join('')+'</div>':'<div class="empty">'+(c.total?'No due dates in the next 60 days.':'No vehicle records yet. Add a vehicle to start tracking compliance.')+'</div>')+
+  '</div><div class="card"><div class="section-head"><div><h2>Fleet health index</h2><small>Deterministic rules, not an AI guess</small></div><span class="badge unknown">Live rules</span></div>'+
+  '<div class="row" style="margin:10px 0 16px">'+(d.avg_score===null?'<div><h3>No score yet</h3><p>Add a vehicle to calculate the index.</p></div>':A.ring(d.avg_score,true)+'<div><h3 style="font-size:19px">'+d.avg_score+' / 100</h3><p style="margin:4px 0">Average record completeness and compliance score.</p></div>')+'</div>'+
+  '<div class="progress"><span style="width:'+(d.avg_score===null?0:d.avg_score)+'%"></span></div>'+
+  '<div class="list" style="margin-top:13px"><div><span>Documents needing review</span><b>'+d.docs_to_review+'</b></div><div><span>Data status</span><span class="badge unknown">Source-aware</span></div></div>'+
+  '<div class="chips"><a class="chip" href="#/documents">Review documents</a><a class="chip" href="#/provider">Provider gateway</a><a class="chip" href="#/admin">Audit & usage</a></div></div></div>'+
+  '<div class="head" style="margin-top:28px;margin-bottom:13px"><div><h2>Product modules</h2><p>Shortcuts to key intelligence workflows.</p></div></div>'+
+  '<div class="grid g3">'+feature('Verified vehicle records','Registration profiles, field validation and data completeness','vehicles',icons.vehicles)+feature('Secure document intelligence','Upload, OCR review, confidence and expiry dates','documents',icons.documents)+feature('AI-assisted decisions','Grounded advisor and report generation','advisor',icons.advisor)+'</div>');
+ };
+ function feature(t,d,href,ic){return '<a href="#/'+href+'" class="feature-card"><div class="mini-icon">'+icon(ic)+'</div><div><h3>'+t+'</h3><p>'+d+'</p></div></a>'}
+ A.views.fleet=async()=>{
+  const list=await A.api('/vehicles/list');
+  const attention=list.filter(v=>v.health.items.some(i=>i.status==='expired'||i.status==='due_soon')||!v.verified);
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / WORKSPACE / FLEET</div><div class="top-actions"><span class="badge unknown">Dealer operations</span></div></div><div class="head"><div><div class="eyebrow">Business operations</div><h1>Dealer & fleet management</h1><p>Monitor inventory readiness, customer follow-ups and pre-purchase checks in one place.</p></div><a class="btn accent" href="#/add">＋ Add inventory</a></div>'+
+  '<div class="grid g4"><div class="card stat"><span class="overline">Inventory records</span><b>'+list.length+'</b><span>Vehicles in this account</span></div><div class="card stat"><span class="overline">Needs follow-up</span><b style="color:var(--warn)">'+attention.length+'</b><span>Dates or verification gaps</span></div><div class="card stat"><span class="overline">Verified records</span><b style="color:var(--ok)">'+list.filter(v=>v.verified).length+'</b><span>Document-confirmed records</span></div><div class="card stat"><span class="overline">Data completeness</span><b>'+ (list.length?Math.round(list.reduce((s,v)=>s+['make','model','mfg_year','fuel','owner_name','insurance_expiry','puc_expiry'].filter(k=>v[k]).length/7,0)/list.length*100):0)+'%</b><span>Required field coverage</span></div></div>'+
+  '<div class="card" style="margin-top:15px"><div class="section-head"><div><h2>Inventory readiness</h2><small>Vehicle-level risk and pre-purchase report access</small></div><input id="fleetq" placeholder="Search registration or model" style="max-width:270px"></div><div class="table-wrap"><table><thead><tr><th>Vehicle</th><th>Score</th><th>Document status</th><th>Data source</th><th>Next step</th></tr></thead><tbody id="fleetrows"></tbody></table></div></div>'+
+  '<div class="grid g2" style="margin-top:15px"><div class="card"><h2>Pre-purchase workflow</h2><p>Generate vehicle reports and review unresolved checks before making a buying decision.</p><div class="chips"><span class="chip">Registration & profile</span><span class="chip">Insurance / PUC dates</span><span class="chip">Missing fields</span><span class="chip">Manual verification</span></div><a class="btn p" href="#/vehicles">Review inventory</a></div><div class="card"><h2>Organisation boundaries</h2><p>Vehicle records are currently scoped to the signed-in user. Organisation members, workspace invitations and tenant-scoped records should be enabled before multi-company production use.</p><a class="btn" href="#/workspace">Workspace settings</a></div></div>');
+  const draw=q=>{const f=list.filter(v=>(v.reg_no+' '+(v.make||'')+' '+(v.model||'')).toLowerCase().includes(q.toLowerCase()));$('#fleetrows').innerHTML=f.length?f.map(v=>'<tr><td><span class="plate">'+e(v.reg_no)+'</span><br><b>'+e((v.make||'Vehicle')+' '+(v.model||''))+'</b><br><small>'+e(v.mfg_year||'Year unknown')+' · '+e(v.fuel||'Fuel unknown')+'</small></td><td>'+A.ring(v.health.score)+'</td><td>'+A.badge(v.health.items.some(i=>i.status==='expired')?'expired':v.health.items.some(i=>i.status==='due_soon')?'due_soon':'valid')+'</td><td>'+A.badge(v.verified?'confirmed':'unknown')+'<br><small>'+e(v.source||'manual')+'</small></td><td><a class="btn s" href="#/vehicle/'+v.id+'">Inspect</a> <a class="btn s" href="#/vehicle/'+v.id+'">Report</a></td></tr>').join(''):'<tr><td colspan="5">No inventory matches.</td></tr>'};
+  draw('');$('#fleetq').oninput=ev=>draw(ev.target.value);
+ };
+ A.views.documents=async()=>{
+  const result=await A.api('/documents/list');const all=result.documents||[];
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / DOCUMENTS</div></div><div class="head"><div><div class="eyebrow">Evidence and validation</div><h1>Document intelligence</h1><p>Review extracted values, resolve uncertain fields, and keep originals access-controlled.</p></div><span class="badge unknown">Private storage</span></div>'+
+   '<div class="grid g4"><div class="card stat"><span class="overline">Total documents</span><b>'+all.length+'</b><span>Across your vehicle records</span></div><div class="card stat"><span class="overline">Awaiting review</span><b style="color:var(--warn)">'+all.filter(d=>d.status==='pending').length+'</b><span>OCR values to confirm</span></div><div class="card stat"><span class="overline">Manual entry</span><b>'+all.filter(d=>d.status==='needs_manual').length+'</b><span>PDF or low-confidence extraction</span></div><div class="card stat"><span class="overline">Confirmed</span><b style="color:var(--ok)">'+all.filter(d=>d.status==='confirmed').length+'</b><span>Reviewed by a user</span></div></div>'+
+   '<div class="card" style="margin-top:15px"><div class="section-head"><div><h2>Document register</h2><small>Choose a vehicle to edit extracted fields or delete a stored file</small></div><input id="docq" placeholder="Search registration / filename" style="max-width:280px"></div><div class="table-wrap"><table><thead><tr><th>Document</th><th>Vehicle</th><th>Status</th><th>Confidence</th><th>Uploaded</th><th></th></tr></thead><tbody id="docrows"></tbody></table></div></div>'+
+   '<div class="alert" style="margin-top:15px">AI extraction is advisory. Verify uncertain values against the original document before they affect a vehicle status. PDF text extraction currently falls back to manual entry.</div>');
+  const draw=q=>{const f=all.filter(d=>(d.reg_no+' '+d.filename+' '+d.doc_type).toLowerCase().includes(q.toLowerCase()));$('#docrows').innerHTML=f.length?f.map(d=>'<tr><td><b>'+e(String(d.doc_type).toUpperCase())+'</b><br><a href="/api/documents/file?id='+encodeURIComponent(d.id)+'" target="_blank">'+e(d.filename)+'</a></td><td><span class="plate">'+e(d.reg_no)+'</span></td><td>'+A.badge(d.status)+'</td><td>'+(d.confidence==null?'—':Math.round(d.confidence*100)+'%')+'</td><td>'+new Date(d.created_at).toLocaleDateString()+'</td><td><a class="btn s" href="#/vehicle/'+d.vehicle_id+'">Review</a></td></tr>').join(''):'<tr><td colspan="6">No documents yet. Upload a document from a vehicle profile.</td></tr>'};draw('');$('#docq').oninput=ev=>draw(ev.target.value);
+ };
+ A.views.provider=async()=>{
+  const info=await A.api('/provider/status').catch(()=>({configured:false,providers:[{name:'mock-provider',mode:'synthetic',status:'demo'}],logs:[]}));
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / PLATFORM / PROVIDERS</div></div><div class="head"><div><div class="eyebrow">Integration gateway</div><h1>Vehicle data providers</h1><p>A common gateway normalises upstream responses and keeps provider failures traceable.</p></div><span class="badge '+(info.configured?'confirmed':'unknown')+'">'+(info.configured?'API configured':'Demo mode')+'</span></div>'+
+  '<div class="alert">Live registration lookup is not connected by default. The current provider generates clearly labelled synthetic demo records and must not be treated as an official record.</div>'+
+  '<div class="grid g3" style="margin-top:15px">'+(info.providers||[]).map(v=>'<div class="card"><div class="row" style="justify-content:space-between"><div class="mini-icon">'+icon(icons.provider)+'</div>'+A.badge(v.status==='connected'?'confirmed':'unknown')+'</div><h2 style="margin-top:14px">'+e(v.name)+'</h2><p>'+e(v.mode||'provider adapter')+'</p><div class="list"><div><span>Last retrieval</span><b>'+e(v.last_retrieved||'—')+'</b></div><div><span>Integration mode</span><b>'+e(v.mode==='synthetic'?'Synthetic data':'Provider API')+'</b></div></div></div>').join('')+'</div>'+
+  '<div class="grid g2" style="margin-top:15px"><div class="card"><h2>Provider onboarding</h2><p>Keep credentials server-side and use authorised data access. Map each response to the AutoIntel schema, store source/time, and never mark a response verified solely because an API returned HTTP 200.</p><div class="chips"><span class="chip">Timeout & retry policy</span><span class="chip">Schema validation</span><span class="chip">Conflict handling</span><span class="chip">Retrieval timestamp</span></div></div><div class="card"><h2>Recent gateway activity</h2><div class="table-wrap"><table><thead><tr><th>Provider</th><th>Outcome</th><th>Latency</th><th>Time</th></tr></thead><tbody>'+(info.logs||[]).map(l=>'<tr><td>'+e(l.provider)+'</td><td>'+A.badge(l.ok?'confirmed':'expired')+'</td><td>'+e(l.latency_ms==null?'—':l.latency_ms+' ms')+'</td><td>'+e(new Date(l.created_at).toLocaleString())+'</td></tr>').join('')||'<tr><td colspan="4">No provider API attempts recorded.</td></tr>'+'</tbody></table></div></div></div>');
+ };
+ A.views.workspace=async()=>{
+  const d=await A.api('/workspace');
+  const current=d.organisation;
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / WORKSPACE / ORGANISATIONS</div></div><div class="head"><div><div class="eyebrow">Multi-tenant foundation</div><h1>Organisation workspace</h1><p>Create a business workspace and stage members with specific roles.</p></div></div>'+
+  '<div class="grid g2"><div class="card"><h2>Create workspace</h2><p>Separate your dealer, fleet or service operations into named workspaces.</p><form id="orgform"><label>Workspace name</label><input name="name" placeholder="e.g. Kavuno Motors" required minlength="2" maxlength="100><p><button class="btn accent" type="submit">Create workspace</button></p></form></div><div class="card"><h2>Active workspace</h2><p style="font-size:20px;color:var(--ink);font-weight:800">'+(current?e(current.name):'No active workspace')+'</p><div class="list"><div><span>Plan</span><b>'+e(current?current.plan:'Not set')+'</b></div><div><span>Your role</span><b>'+e(current?current.member_role:'—')+'</b></div><div><span>Members on roster</span><b>'+(d.members||[]).length+'</b></div></div>'+((d.organisations||[]).length>1?'<label style="margin-top:12px">Switch workspace</label><select id="orgswitch">'+d.organisations.map(o=>'<option value="'+e(o.id)+'" '+(current&&o.id===current.id?'selected':'')+'>'+e(o.name)+'</option>').join('')+'</select><button class="btn s" id="switchorg" style="margin-top:8px">Switch workspace</button>':'')+'</div></div>'+
+  (current?'<div class="grid g2" style="margin-top:15px"><div class="card"><h2>Add member to roster</h2><p>Stage access for a colleague by email and workspace role.</p><form id="memberform"><label>Colleague email</label><input name="email" type="email" placeholder="colleague@company.com" required><label style="margin-top:12px">Role</label><select name="role"><option value="member">Member</option><option value="admin">Workspace admin</option></select><p><button class="btn accent" type="submit">Add member</button></p></form><p class="mute" style="font-size:12px">This records the roster entry; it does not send an invitation email.</p></div><div class="card"><h2>Tenant security boundary</h2><p>Workspace membership is tracked separately. Vehicle and document endpoints remain owner-scoped until tenant-level filtering is applied to every API query.</p><div class="alert">Do not share sensitive inventory across organisations in production until tenant-isolation checks are complete.</div></div></div>':'<div class="card" style="margin-top:15px"><h2>Workspace member controls</h2><p>Create a workspace to enable roster and role controls.</p></div>')+
+  '<div class="card" style="margin-top:15px"><div class="section-head"><div><h2>Workspace members</h2><small>Members and staged email entries</small></div></div><div class="table-wrap"><table><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Added</th></tr></thead><tbody>'+(d.members||[]).map(m=>'<tr><td>'+e(m.email)+'</td><td>'+A.badge(m.role==='owner'||m.role==='admin'?'confirmed':'unknown')+' '+e(m.role)+'</td><td>'+A.badge(m.membership_status==='active'?'confirmed':'pending')+'</td><td>'+e(new Date(m.created_at).toLocaleDateString())+'</td></tr>').join('')+'</tbody></table></div></div>');
+  $('#orgform').onsubmit=ev=>{ev.preventDefault();A.btn(ev.target.querySelector('button'),async()=>{const name=new FormData(ev.target).get('name');await A.api('/workspace',{method:'POST',body:{action:'create',name}});A.toast('Workspace created');A.route();});};
+  if($('#memberform'))$('#memberform').onsubmit=ev=>{ev.preventDefault();A.btn(ev.target.querySelector('button'),async()=>{const f=Object.fromEntries(new FormData(ev.target));const r=await A.api('/workspace',{method:'POST',body:{action:'invite',org_id:current.id,email:f.email,role:f.role}});A.toast(r.note||'Member staged');A.route();});};
+  if($('#switchorg'))$('#switchorg').onchange=async()=>{try{await A.api('/workspace',{method:'POST',body:{action:'switch',org_id:$('#orgswitch').value}});A.toast('Workspace switched');A.route();}catch(x){A.fail(x);}};
+ };
+ A.views.reminders=async()=>{
+  const d=await A.api('/dashboard');const items=d.upcoming||[];
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / OPERATIONS / REMINDERS</div></div><div class="head"><div><div class="eyebrow">Keep each record road-ready</div><h1>Reminders & action queue</h1><p>Dates are computed deterministically from saved records. Missing dates are surfaced rather than guessed.</p></div><span class="badge unknown">Daily email job</span></div>'+
+  '<div class="grid g4"><div class="card stat"><span class="overline">Open items</span><b>'+items.length+'</b><span>Within the next 60 days or overdue</span></div><div class="card stat"><span class="overline">Expired</span><b style="color:var(--bad)">'+items.filter(x=>x.status==='expired').length+'</b><span>Action required</span></div><div class="card stat"><span class="overline">Due soon</span><b style="color:var(--warn)">'+items.filter(x=>x.status==='due_soon').length+'</b><span>Plan renewal</span></div><div class="card stat"><span class="overline">Document reviews</span><b>'+d.docs_to_review+'</b><span>Resolve extracted values</span></div></div>'+
+  '<div class="card" style="margin-top:15px"><h2>Pending actions</h2>'+(items.length?'<div class="list">'+items.map(x=>'<div><div><b>'+e(x.item)+'</b><br><small>'+e(x.label)+' · <span class="plate">'+e(x.reg_no)+'</span></small></div><div>'+A.badge(x.status)+'<small>'+e(x.date||'Date missing')+' · '+e(A.when(x.days))+'</small> <a class="btn s" href="#/vehicle/'+x.vehicle_id+'">Open</a></div></div>').join('')+'</div>':'<div class="empty">No dated actions in this window.</div>')+'</div>'+
+  '<div class="grid g2" style="margin-top:15px"><div class="card"><h2>Reminder channels</h2><div class="list"><div><span>In-app action queue</span>'+A.badge('confirmed')+'</div><div><span>Email digest</span>'+A.badge('confirmed')+'</div><div><span>SMS / WhatsApp</span>'+A.badge('unknown')+'</div></div><p>Other notification channels need provider setup and consent-aware preferences.</p></div><div class="card"><h2>Reminder schedule</h2><p>Daily scheduled job looks for 30-day, 7-day, 1-day and expiry transitions and deduplicates emitted reminders.</p><p class="mute">A message is only as reliable as the underlying date and source. Confirm official documents before relying on reminders.</p></div></div>');
+ };
+ A.views.admin=async()=>{
+  const d=await A.api('/admin/overview').catch(()=>null);
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / PLATFORM / ADMIN</div><a class="btn s" href="/admin.html" target="_blank">Detailed admin view ↗</a></div><div class="head"><div><div class="eyebrow">Governance and observability</div><h1>Admin & audit</h1><p>Monitor usage, review system activity and understand where the platform still needs configuration.</p></div></div>'+
+  (d?'<div class="grid g4"><div class="card stat"><span class="overline">Users</span><b>'+e(d.totals.users)+'</b></div><div class="card stat"><span class="overline">Vehicle records</span><b>'+e(d.totals.vehicles)+'</b></div><div class="card stat"><span class="overline">Documents</span><b>'+e(d.totals.documents)+'</b></div><div class="card stat"><span class="overline">Reports</span><b>'+e(d.totals.reports)+'</b></div></div><div class="grid g2" style="margin-top:15px"><div class="card"><h2>Recent activity</h2><div class="list">'+(d.recent||[]).slice(0,8).map(x=>'<div><div><b>'+e(x.action)+'</b><br><small>'+e(x.entity||'system')+'</small></div><small>'+e(new Date(x.created_at).toLocaleString())+'</small></div>').join('')+'</div></div><div class="card"><h2>AI & operational usage</h2><p>'+e(d.aiUsage?'Usage ledger available':'AI usage unavailable or not yet recorded')+'</p><div class="list"><div><span>Prompt registry</span>'+A.badge('unknown')+'</div><div><span>Provider telemetry</span>'+A.badge('unknown')+'</div><div><span>Audit events</span>'+A.badge('confirmed')+'</div></div><a class="btn" href="/admin.html">Open admin dashboard</a></div></div>':'<div class="card"><h2>Owner/admin access required</h2><p>Sign in as the project owner or admin collaborator. This page does not bypass the server-side admin gate.</p></div>')+
+  '<div class="grid g2" style="margin-top:15px"><div class="card"><h2>Security posture</h2><p>Authenticated endpoints, per-user vehicle ownership checks, private file storage and audit events are already used in core flows.</p><p>Review tenant isolation before turning on organisation-wide inventory or invitations.</p></div><div class="card"><h2>Model evaluation</h2><p>Structured JSON and manual document confirmation exist in core workflows. A production evaluation harness should record golden-set accuracy, hallucination checks and prompt versions for each model release.</p><a class="btn" href="#/settings">Review configuration</a></div></div>');
+ };
+ A.views.reports=async()=>{
+  const data=await A.api('/reports/list');const rows=data.reports||[];
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / INTELLIGENCE / REPORTS</div></div><div class="head"><div><div class="eyebrow">Shareable vehicle intelligence</div><h1>Reports & exports</h1><p>Generate structured reports from saved vehicle records and download an auditable PDF.</p></div><a class="btn accent" href="#/vehicles">Choose vehicle</a></div>'+
+  '<div class="grid g4"><div class="card stat"><span class="overline">Saved reports</span><b>'+rows.length+'</b><span>Generated reports in your account</span></div><div class="card stat"><span class="overline">Owner reports</span><b>'+rows.filter(r=>r.audience==='owner').length+'</b><span>Plain-language summaries</span></div><div class="card stat"><span class="overline">Dealer reports</span><b>'+rows.filter(r=>r.audience==='dealer').length+'</b><span>Pre-purchase workflow</span></div><div class="card stat"><span class="overline">PDF export</span><b style="font-size:24px">Ready</b><span>Download from any saved report</span></div></div>'+
+  '<div class="card" style="margin-top:15px"><div class="section-head"><div><h2>Report library</h2><small>Source-aware reports with generated timestamps</small></div><input id="reportq" placeholder="Search registration or model" style="max-width:280px"></div><div class="table-wrap"><table><thead><tr><th>Vehicle</th><th>Audience</th><th>Generated</th><th>Format</th><th></th></tr></thead><tbody id="reportrows"></tbody></table></div></div>'+
+  '<div class="alert" style="margin-top:15px">A report summarises saved data; it is not a substitute for an official government record or independent vehicle inspection.</div>');
+  const draw=q=>{const f=rows.filter(r=>(r.reg_no+' '+(r.make||'')+' '+(r.model||'')+' '+r.audience).toLowerCase().includes(q.toLowerCase()));$('#reportrows').innerHTML=f.length?f.map(r=>'<tr><td><span class="plate">'+e(r.reg_no)+'</span><br><b>'+e((r.make||'')+' '+(r.model||''))+'</b></td><td>'+e(r.audience)+'</td><td>'+e(new Date(r.created_at).toLocaleString())+'</td><td>PDF</td><td><a class="btn s" href="#/report/'+r.id+'">Open</a> <a class="btn s" href="/api/report/pdf?id='+encodeURIComponent(r.id)+'">Download</a></td></tr>').join(''):'<tr><td colspan="5">No reports yet. Open a vehicle profile to generate the first report.</td></tr>'};
+  draw('');$('#reportq').oninput=ev=>draw(ev.target.value);
+ };
+ A.views.settings=async()=>{
+  const p=A.me.profile,R=[['consumer','Vehicle owner'],['dealer','Used-car dealer'],['insurance','Insurance agent'],['service','Service centre']];
+  A.main('<div class="topline"><div class="crumb">AUTOINTEL / SETTINGS</div></div><div class="head"><div><div class="eyebrow">Personalisation & safeguards</div><h1>Settings</h1><p>Manage your profile role and review environment readiness.</p></div></div>'+
+  '<div class="grid g2"><div class="card"><h2>Profile</h2><label>Email address</label><input value="'+e(A.me.user.email)+'" disabled><br><br><label>Workspace role</label><select id="role">'+R.map(r=>'<option value="'+r[0]+'" '+(p.role===r[0]?'selected':'')+'>'+r[1]+'</option>').join('')+'</select><br><br><label>Organisation name (optional)</label><input id="org" value="'+e(p.org_name||'')+'" maxlength="80"><p><button class="btn accent" id="sv">Save profile</button></p></div>'+
+  '<div class="card"><h2>Environment readiness</h2><div class="list"><div><span>Authentication</span>'+A.badge('confirmed')+'</div><div><span>Private document storage</span>'+A.badge('confirmed')+'</div><div><span>Authorised vehicle-data provider</span>'+A.badge('unknown')+'</div><div><span>OCR for images</span>'+A.badge('confirmed')+'</div><div><span>PDF extraction</span>'+A.badge('unknown')+'</div><div><span>Multi-tenant data isolation</span>'+A.badge('unknown')+'</div></div><p>Provider credentials, PDF text extraction and tenant isolation need additional setup before production promises can be made.</p></div></div>'+
+  '<div class="card" style="margin-top:15px"><h2>AI orchestration and quality</h2><p>AI provider and model selection are managed through the platform gateway. Keep structured outputs schema-checked, compare model answers to a fixed test set, and preserve a source and timestamp for every fact shown to users.</p><div class="chips"><span class="chip">Version prompts</span><span class="chip">Check JSON schemas</span><span class="chip">Measure extraction accuracy</span><span class="chip">Audit important actions</span></div><a class="btn" href="#/provider">Provider configuration</a></div>');
+  $('#sv').onclick=ev=>A.btn(ev.target,async()=>{const r=await A.api('/me',{method:'POST',body:{role:$('#role').value,org_name:$('#org').value}});A.me.profile=r.profile;$('#rolebadge').textContent=r.profile.role;A.toast('Profile saved');});
+ };
 })();

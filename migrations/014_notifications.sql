@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS notifications (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id TEXT NOT NULL, vehicle_id UUID, kind TEXT NOT NULL DEFAULT 'reminder', title TEXT NOT NULL, body TEXT, is_read BOOLEAN NOT NULL DEFAULT false, created_at TIMESTAMPTZ NOT NULL DEFAULT now())

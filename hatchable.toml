@@ -7,3 +7,32 @@ providers = ["email"]
 [ai]
 required = true
 description = "Powers the AI Vehicle Advisor, document OCR extraction and AI report summaries."
+
+[db.tables.profiles]
+read = "own"
+write = "own"
+
+[db.tables.vehicles]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.documents]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.reports]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.reminders]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.audit_events]
+read = "own"
+write = "own"
+owner_column = "user_id"

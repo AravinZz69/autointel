@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Sign in · AutoIntel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f7f4;--ink:#17211d;--mute:#77817b;--line:#e1e8df;--accent:#b9ea60;--nav:#101a17;--danger:#bf493f}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr;background:var(--bg);font:14px 'DM Sans',sans-serif;color:var(--ink)}.brand{background:var(--nav);color:#fff;padding:clamp(28px,6vw,80px);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}.brand:after{content:'AI';position:absolute;right:-25px;bottom:0;color:#213229;font:800 clamp(170px,28vw,340px)/.9 Manrope,sans-serif;letter-spacing:-.12em}.logo{display:flex;align-items:center;gap:12px;font:800 20px Manrope,sans-serif;position:relative;z-index:1}.mark{width:36px;height:36px;display:grid;place-items:center;background:var(--accent);color:var(--nav);border-radius:12px}.pitch{max-width:580px;position:relative;z-index:1}.eyebrow{font-weight:800;letter-spacing:.15em;text-transform:uppercase;font-size:10px;color:var(--accent)}h1{font:800 clamp(35px,4.7vw,62px)/1.05 Manrope,sans-serif;letter-spacing:-.06em;margin:18px 0}.pitch p{font-size:16px;line-height:1.75;color:#b7c2ba;max-width:500px}.points{display:grid;gap:14px;margin-top:32px}.points div{display:flex;gap:11px;align-items:center;color:#e4ebe5}.check{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:#2d4033;color:var(--accent);font-weight:800}.brand footer{position:relative;z-index:1;font-size:11px;color:#84948a}.pane{display:grid;place-items:center;padding:28px}.auth{width:100%;max-width:390px;animation:fade .4s}.auth h2{font:800 28px Manrope,sans-serif;letter-spacing:-.04em;margin:0}.sub{color:var(--mute);line-height:1.6;margin:9px 0 25px}.stepper{display:flex;gap:7px;margin-bottom:24px}.stepper i{height:4px;flex:1;background:#e0e6dc;border-radius:9px}.stepper i.on{background:#83b84e}label{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#68736b;margin:0 0 7px}input{width:100%;height:48px;padding:0 14px;border:1px solid #d9e1d6;border-radius:11px;font:inherit;background:white;outline:none}input:focus{border-color:#8eb752;box-shadow:0 0 0 3px #b9ea6030}button{width:100%;height:48px;border:0;border-radius:11px;background:var(--nav);color:white;font:700 14px 'DM Sans',sans-serif;margin-top:11px;cursor:pointer;transition:transform .15s,opacity .15s}button:hover{transform:translateY(-1px)}button:disabled{opacity:.5;cursor:wait}.secondary{background:transparent;color:var(--mute);border:1px solid var(--line)}.hint{font-size:12px;color:var(--mute);text-align:center;margin-top:20px;line-height:1.65}.msg{margin-top:14px;min-height:20px;font-size:12px;color:var(--mute);line-height:1.5}.msg.err{color:var(--danger)}[hidden]{display:none!important}.safety{display:flex;gap:9px;padding:13px;border:1px solid var(--line);background:#fff;border-radius:12px;margin-top:25px;color:#68736b;font-size:11px;line-height:1.55}.safety b{color:var(--ink)}@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}@media(max-width:850px){body{grid-template-columns:1fr}.brand{display:none}.pane{min-height:100vh;padding:24px}.auth{max-width:420px}}
+</style>
+</head>
+<body>
+<section class="brand"><div class="logo"><span class="mark">↗</span>AutoIntel</div><div class="pitch"><div class="eyebrow">Vehicle intelligence workspace</div><h1>Better vehicle decisions start with better data.</h1><p>Bring registrations, document evidence, compliance deadlines and AI guidance into one secure workspace.</p><div class="points"><div><span class="check">✓</span>Source-aware records and deterministic expiry rules</div><div><span class="check">✓</span>Private document storage with human review</div><div><span class="check">✓</span>Useful reports and reminders, without invented facts</div></div></div><footer>AutoIntel · Keep your vehicle records clear, current and accountable.</footer></section>
+<main class="pane"><section class="auth"><div class="eyebrow" style="color:#6d834f">WELCOME BACK</div><h2 id="title" style="margin-top:10px">Sign in to AutoIntel</h2><p class="sub" id="sub">We'll send a one-time sign-in code to your email. No password required.</p><div class="stepper"><i class="on" id="s1"></i><i id="s2"></i><i id="s3"></i></div>
+<form id="form" novalidate><div id="emailRow"><label for="email">Work or personal email</label><input id="email" type="email" autocomplete="username webauthn" autocapitalize="off" spellcheck="false" placeholder="you@company.com" required></div>
+<div id="codeRow" hidden><label for="code">One-time code</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Enter the code from your email"></div>
+<button id="submit" type="submit">Email me a sign-in code</button><button class="secondary" id="back" type="button" hidden>Use a different email</button></form>
+<div id="passkey" hidden><button id="passkeyAdd" type="button">Set up a passkey</button><button id="passkeySkip" class="secondary" type="button">Not now</button></div>
+<div class="msg" id="msg" role="status" aria-live="polite"></div><div class="safety"><span>▣</span><div><b>Private by design</b><br>Your vehicle records and uploaded documents are accessible only through authenticated app routes.</div></div><p class="hint">By signing in, you agree to use authorised vehicle information and keep ownership details private.</p></section></main>
+<script>
+(function(){
+ const A=window.hatchable&&window.hatchable.auth;
+ const $=id=>document.getElementById(id);let step='email',hasPasskey=false;
+ const safeNext=()=>{let raw=new URLSearchParams(location.search).get('next')||'/';if(raw[0]!=='/'||raw[1]==='/')return '/';for(let i=0;i<raw.length;i++){let c=raw.charCodeAt(i);if(c<32||c===92||c===127)return '/';}return raw;};
+ const say=(s,err)=>{$('msg').textContent=s||'';$('msg').className='msg'+(err?' err':'');};
+ const go=()=>location.replace(safeNext());
+ const decline=()=>{try{localStorage.setItem('autointel_passkey_offer_declined','1')}catch(_){}};
+ const finish=()=>{
+  let no=false;try{no=localStorage.getItem('autointel_passkey_offer_declined')==='1'}catch(_){}
+  if(!A.registerPasskey||!A.supportsPasskeys||!A.supportsPasskeys()||no){go();return;}
+  step='passkey';$('form').hidden=true;$('passkey').hidden=false;$('title').textContent='Sign-in complete';$('sub').textContent='Add a passkey to sign in next time with your fingerprint, face or screen lock.';$('s3').classList.add('on');say('');
+ };
+ if(!A){say('Sign-in is unavailable. Refresh the page and try again.',true);$('submit').disabled=true;return;}
+ A.getSession().then(s=>{if(s&&s.user)go()}).catch(()=>{});
+ $('back').onclick=()=>{step='email';$('emailRow').hidden=false;$('codeRow').hidden=true;$('back').hidden=true;$('submit').textContent='Email me a sign-in code';$('title').textContent='Sign in to AutoIntel';$('sub').textContent="We'll send a one-time sign-in code to your email. No password required.";say('');};
+ $('form').onsubmit=ev=>{
+  ev.preventDefault();$('submit').disabled=true;
+  if(step==='email'){
+   const email=$('email').value.trim();if(!email){$('submit').disabled=false;say('Enter your email address.',true);return;}
+   A.startLogin({email}).then(r=>{hasPasskey=!!(r&&r.has_passkey);step='code';$('emailRow').hidden=true;$('codeRow').hidden=false;$('back').hidden=false;$('submit').textContent='Verify & sign in';$('title').textContent='Check your inbox';$('sub').textContent='Enter the one-time code sent to '+email+'.';$('s2').classList.add('on');say('Code sent. It expires in 10 minutes.');$('code').focus();}).catch(err=>say((err&&err.message)||'Could not send a code. Check the email address and try again.',true)).then(()=>$('submit').disabled=false);
+  }else{
+   A.verifyCode({email:$('email').value.trim(),code:$('code').value.trim()}).then(d=>{if(d&&d.user){finish();return;}say('That code did not work. Try again.',true);}).catch(err=>say((err&&err.message)||'That code did not work. Try again.',true)).then(()=>$('submit').disabled=false);
+  }
+ };
+ $('passkeyAdd').onclick=()=>{ $('passkeyAdd').disabled=true;$('passkeySkip').disabled=true;A.registerPasskey().then(r=>{if(!r)decline();go()}).catch(err=>{ $('passkeyAdd').disabled=false;$('passkeySkip').disabled=false;say((err&&err.message)||'Could not set up a passkey. You can continue without one.',true);});};
+ $('passkeySkip').onclick=()=>{decline();go();};
+ $('email').focus();
+})();
+</script>
+</body>
+</html>
