@@ -57,12 +57,89 @@
   const icon = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 
   function landing() {
-    $('#root').innerHTML = `<div class="hero"><div class="in"><div class="logo" style="justify-content:center"><i>${icon('M5 17l2-6h10l2 6M7 17v2M17 17v2').replace('currentColor', '#fff')}</i>AutoIntel</div>
-<h1>Turn vehicle data into <span style="color:var(--brand)">actionable intelligence</span></h1>
-<p>Track every registration, insurance and PUC deadline. Upload documents, get AI explanations grounded in verified data, and share clean reports.</p>
-<div class="feat"><span>Expiry rules engine</span><span>Document OCR</span><span>AI Vehicle Advisor</span><span>Dealer fleet view</span><span>Smart reminders</span></div>
-<a class="btn p" href="/login?next=/" style="padding:13px 26px;font-size:16px">Sign in with email</a>
-<p style="font-size:13px;margin-top:22px">Passwordless sign-in. Demo uses synthetic vehicle data only.</p></div></div>`;
+    $('#root').innerHTML = `<div class="public-landing">
+<header class="landing-nav">
+  <a class="landing-brand" href="/" aria-label="AutoIntel home"><span class="landing-mark">AI</span><span>AutoIntel<small>VEHICLE INTELLIGENCE</small></span></a>
+  <button class="landing-menu" id="landing-nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">${icon('M4 6h16M4 12h16M4 18h16')}</button>
+  <nav class="landing-links" aria-label="Main navigation"><a href="#capabilities">Platform</a><a href="#how-it-works">How it works</a><a href="#teams">For teams</a><a href="#trust">Security</a></nav>
+  <div class="landing-nav-actions"><a class="landing-signin" href="/login?next=/">Sign in</a><a class="landing-nav-cta" href="/login?next=%2F%23%2Fdashboard">Open workspace <span>↗</span></a></div>
+</header>
+<main class="landing-main">
+  <section class="landing-hero" aria-labelledby="landing-title">
+    <div class="landing-hero-shade"></div>
+    <div class="landing-hero-top"><span class="landing-eyebrow"><i></i> VEHICLE INTELLIGENCE, REIMAGINED</span><span class="landing-hero-note">A clearer view of every vehicle.</span></div>
+    <div class="landing-hero-content">
+      <div class="landing-hero-copy"><h1 id="landing-title">Know every vehicle.<br><span>Move with confidence.</span></h1><p>Registration details, document evidence, compliance dates and AI guidance — together in one source-aware workspace.</p>
+        <div class="landing-hero-actions"><a class="landing-primary" href="/login?next=%2F%23%2Fadd">Start a vehicle check <span>↗</span></a><a class="landing-secondary" href="#capabilities">Explore the platform <span>↓</span></a></div>
+        <div class="landing-proof"><span><b>01</b> Records</span><span><b>02</b> Documents</span><span><b>03</b> Decisions</span></div>
+      </div>
+      <aside class="landing-insight" aria-label="AutoIntel workspace preview"><div class="landing-insight-head"><span class="landing-live-dot"></span> INTELLIGENCE SNAPSHOT <span class="landing-mini-label">PREVIEW</span></div><div class="landing-insight-car"></div><div class="landing-insight-body"><div><small>WORKFLOW</small><b>Vehicle readiness</b></div><span class="landing-outline-pill">Source-aware</span></div><div class="landing-insight-lines"><div><span>Vehicle identity</span><b>Structured record</b></div><div><span>Document review</span><b>Human-confirmed</b></div><div><span>Expiry rules</span><b>Deterministic</b></div></div><p>Illustrative product preview · no live vehicle data</p></aside>
+    </div>
+    <form id="landing-lookup" class="landing-lookup">
+      <div class="landing-lookup-intro"><span class="landing-lookup-icon">${icon('M5 17l2-6h10l2 6M7 17v2M17 17v2M4 17h16')}</span><div><b>Start with a registration</b><small>Open a private vehicle profile</small></div></div>
+      <label class="landing-reg-field"><span>REGISTRATION NUMBER</span><input id="landing-reg" name="reg_no" autocomplete="off" maxlength="15" placeholder="e.g. TS09AB1234" aria-label="Vehicle registration number" required></label>
+      <button type="submit" class="landing-lookup-btn">Continue <span>↗</span></button>
+      <p id="landing-error" class="landing-error" role="status" aria-live="polite"></p>
+    </form>
+    <div class="landing-hero-disclaimer">Live registration lookups require an authorised data provider. Demo responses are labelled as synthetic.</div>
+  </section>
+
+  <section class="landing-capabilities" id="capabilities">
+    <div class="landing-section-heading"><div><span class="landing-eyebrow landing-eyebrow-dark">THE AUTOINTEL PLATFORM</span><h2>Every detail. <span>In perspective.</span></h2></div><p>Less manual chasing. More clarity on what is known, what is missing and what needs attention.</p></div>
+    <div class="landing-category-grid">
+      <a class="landing-category landing-category-one" href="/login?next=%2F%23%2Fvehicles"><div class="landing-category-image"></div><div class="landing-category-overlay"></div><div class="landing-category-copy"><span>01 / VEHICLE RECORDS</span><h3>Profiles that tell<br>the whole story.</h3><p>Registration, specifications, sources and completeness.</p><b class="landing-round-arrow">↗</b></div></a>
+      <a class="landing-category landing-category-two" href="/login?next=%2F%23%2Fdocuments"><div class="landing-category-image"></div><div class="landing-category-overlay"></div><div class="landing-category-copy"><span>02 / DOCUMENT INTELLIGENCE</span><h3>Evidence, not<br>assumptions.</h3><p>Upload RC, insurance and PUC documents for OCR review.</p><b class="landing-round-arrow">↗</b></div></a>
+      <a class="landing-category landing-category-three" href="/login?next=%2F%23%2Freminders"><div class="landing-category-image"></div><div class="landing-category-overlay"></div><div class="landing-category-copy"><span>03 / COMPLIANCE</span><h3>Stay ahead of<br>every expiry.</h3><p>Clear status rules, reminders and action queues.</p><b class="landing-round-arrow">↗</b></div></a>
+      <a class="landing-category landing-category-four" href="/login?next=%2F%23%2Fadvisor"><div class="landing-category-image"></div><div class="landing-category-overlay"></div><div class="landing-category-copy"><span>04 / AI ADVISOR</span><h3>Better questions.<br>Grounded answers.</h3><p>Plain-language reports and pre-purchase checklists.</p><b class="landing-round-arrow">↗</b></div></a>
+    </div>
+  </section>
+
+  <section class="landing-workflows" id="how-it-works">
+    <div class="landing-section-heading"><div><span class="landing-eyebrow landing-eyebrow-dark">A PRACTICAL WORKFLOW</span><h2>From raw data to<br><span>the next right action.</span></h2></div><p>AutoIntel separates recorded facts, rule-based status and AI recommendations so teams can understand how each conclusion was reached.</p></div>
+    <div class="landing-workflow-grid">
+      <article class="landing-workflow"><span class="landing-workflow-number">01</span><div class="landing-workflow-icon">${icon('M4 5h16M4 10h10M4 15h16M4 20h7')}</div><h3>Bring data together</h3><p>Build a vehicle profile from user-entered details and authorised provider responses, with source and retrieval timestamps.</p><span class="landing-workflow-tag">PROFILE + PROVIDER GATEWAY</span></article>
+      <article class="landing-workflow"><span class="landing-workflow-number">02</span><div class="landing-workflow-icon">${icon('M7 3h7l4 4v14H6V3zM14 3v5h5M9 13h6M9 17h4')}</div><h3>Validate the evidence</h3><p>Extract document fields, capture confidence and surface conflicts for a person to review before confirming values.</p><span class="landing-workflow-tag">OCR + VALIDATION RULES</span></article>
+      <article class="landing-workflow"><span class="landing-workflow-number">03</span><div class="landing-workflow-icon">${icon('M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z')}</div><h3>Decide with context</h3><p>Explain vehicle reports, prioritise deadlines and create downloadable summaries without inventing missing facts.</p><span class="landing-workflow-tag">AI ADVISOR + REPORTS</span></article>
+    </div>
+  </section>
+
+  <section class="landing-teams" id="teams">
+    <div class="landing-teams-visual"><div class="landing-teams-image"></div><div class="landing-teams-stamp"><span>ONE WORKSPACE</span><b>Every vehicle<br>in focus.</b><i>AutoIntel / 01</i></div></div>
+    <div class="landing-teams-copy"><span class="landing-eyebrow landing-eyebrow-dark">BUILT FOR REAL WORKFLOWS</span><h2>One platform.<br><span>Different perspectives.</span></h2><p>Use the same source-aware vehicle information for different day-to-day needs — with role-specific workflows and reports.</p>
+      <div class="landing-audience-list"><div><span class="landing-audience-icon">${icon('M5 17l2-6h10l2 6M7 17v2M17 17v2')}</span><div><b>Vehicle owners</b><small>Track documents, due dates and missing details.</small></div><span class="landing-audience-arrow">↗</span></div><div><span class="landing-audience-icon">${icon('M3 21h18M5 21V7l7-4 7 4v14M9 10h1M14 10h1M9 14h1M14 14h1')}</span><div><b>Dealers & fleet teams</b><small>Review inventory readiness and pre-purchase checklists.</small></div><span class="landing-audience-arrow">↗</span></div><div><span class="landing-audience-icon">${icon('M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7z')}</span><div><b>Service & insurance workflows</b><small>Organise follow-ups and reports around available evidence.</small></div><span class="landing-audience-arrow">↗</span></div></div>
+      <a class="landing-text-link" href="/login?next=%2F%23%2Fworkspace">Explore team workspaces <span>↗</span></a>
+    </div>
+  </section>
+
+  <section class="landing-trust" id="trust"><div class="landing-trust-head"><span class="landing-eyebrow">BUILT AROUND TRUST</span><h2>Useful intelligence.<br><span>Clear limits.</span></h2><p>Know which data is available, how status is calculated and what still needs verification.</p></div><div class="landing-trust-grid"><div><span>${icon('M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7z')}</span><b>Private by design</b><small>Authenticated access for private vehicle records and documents.</small></div><div><span>${icon('M4 5h16M4 10h10M4 15h16M4 20h7')}</span><b>Source-aware records</b><small>Provider, timestamp and data-completeness context.</small></div><div><span>${icon('M9 12l2 2 4-4M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7z')}</span><b>Rules before AI</b><small>Expiry status is computed from saved dates, not guessed by a model.</small></div><div><span>${icon('M7 3h7l4 4v14H6V3zM14 3v5h5')}</span><b>Human review</b><small>Uncertain OCR values and conflicts remain visible for correction.</small></div></div></section>
+
+  <section class="landing-cta">
+    <div class="landing-cta-image"></div><div class="landing-cta-shade"></div><div class="landing-cta-copy"><span class="landing-eyebrow">MAKE THE NEXT MOVE CLEARER</span><h2>Turn vehicle records<br>into <span>decisions you can explain.</span></h2><p>Start with one registration. Add documents, review important dates and build a clearer picture from the information available.</p><a class="landing-primary" href="/login?next=%2F%23%2Fadd">Start with a vehicle <span>↗</span></a></div><div class="landing-cta-badge"><b>15</b><span>capability areas</span><small>one connected workspace</small></div>
+  </section>
+</main>
+<footer class="landing-footer"><div class="landing-footer-main"><a class="landing-brand" href="/"><span class="landing-mark">AI</span><span>AutoIntel<small>VEHICLE INTELLIGENCE</small></span></a><p>Clarity across vehicle records, documents and decisions.</p><div class="landing-footer-start"><span>READY TO START?</span><b>Bring your vehicle records into focus.</b><a href="/login?next=%2F%23%2Fadd">Create your workspace <strong>↗</strong></a><small>Sign-in is required before private vehicle data can be saved.</small></div></div><div class="landing-footer-links"><div><b>PLATFORM</b><a href="#capabilities">Vehicle profiles</a><a href="#capabilities">Document intelligence</a><a href="#how-it-works">Rules & reminders</a></div><div><b>WORKFLOWS</b><a href="#teams">Vehicle owners</a><a href="#teams">Dealers & fleets</a><a href="#teams">Service teams</a></div><div><b>YOUR WORKSPACE</b><a href="/login?next=%2F%23%2Fdashboard">Sign in</a><a href="/login?next=%2F%23%2Fadd">Start a vehicle check</a><a href="#trust">Security & data use</a></div></div><div class="landing-footer-bottom"><span>© AutoIntel · Vehicle intelligence workspace</span><span>Authorised data only · Review before relying on extracted values</span></div></footer>
+</div>`;
+    const lookup = $('#landing-lookup');
+    if (lookup) lookup.onsubmit = (ev) => {
+      ev.preventDefault();
+      const field = $('#landing-reg');
+      const reg = String(field.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const error = $('#landing-error');
+      if (!/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{4}$/.test(reg)) {
+        error.textContent = 'Enter a valid registration format, for example TS09AB1234.';
+        field.focus();
+        return;
+      }
+      try { sessionStorage.setItem('autointel_pending_reg', reg); } catch (_) {}
+      location.href = '/login?next=' + encodeURIComponent('/#/add');
+    };
+    // Footer account CTA is the single supported next action.
+    const nav = document.querySelector('.landing-links');
+    if (nav) nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+      if (window.matchMedia('(max-width: 760px)').matches) nav.classList.remove('landing-links-open');
+    }));
+    const navToggle = $('#landing-nav-toggle');
+    if (navToggle && nav) navToggle.onclick = () => nav.classList.toggle('landing-links-open');
   }
 
   function shell() {
@@ -134,6 +211,14 @@ ${d.docs_to_review ? `<p style="margin-top:16px"><span class="badge pending">${d
 <form id="vf" style="margin-top:18px"><div class="f">${F.map((f) => `<div><label>${f[1]}</label><input name="${f[0]}" type="${f[2]}"></div>`).join('')}</div><input type="hidden" name="source" value="manual"><input type="hidden" name="provider" value=""><input type="hidden" name="retrieved_at" value=""><p style="margin-top:18px"><button class="btn p" id="save" type="submit">Save vehicle</button></p></form></div>
 <div class="card" style="margin-top:16px"><h2>Bulk add (dealers & fleets)</h2><p class="mute" style="margin-top:-6px">One registration number per line or comma-separated, up to 50.</p><textarea id="bulk" rows="4" placeholder="TS09AB1234&#10;AP39CD5678"></textarea><p><button class="btn" id="bb">Add all</button></p></div>`);
     const form = $('#vf');
+    try {
+      const pending = sessionStorage.getItem('autointel_pending_reg');
+      if (pending) {
+        $('#reg').value = pending;
+        form.elements.reg_no.value = pending;
+        sessionStorage.removeItem('autointel_pending_reg');
+      }
+    } catch (_) {}
     $('#fetch').onclick = (ev) => A.btn(ev.target, async () => {
       ev.target.textContent = 'Fetching…';
       const d = await A.api('/vehicles/lookup', { method: 'POST', body: { reg: $('#reg').value } });
