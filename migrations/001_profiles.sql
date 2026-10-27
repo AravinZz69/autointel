@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS profiles (user_id TEXT PRIMARY KEY, email TEXT, role TEXT NOT NULL DEFAULT 'consumer', org_name TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())

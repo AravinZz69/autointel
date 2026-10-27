@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS documents (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), vehicle_id UUID NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE, owner_id TEXT NOT NULL, doc_type TEXT NOT NULL, filename TEXT, file_key TEXT, content_type TEXT, extracted JSONB, confidence NUMERIC, status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT now())

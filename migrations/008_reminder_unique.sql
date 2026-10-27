@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS reminders_uq ON reminders (vehicle_id, kind, due_date)

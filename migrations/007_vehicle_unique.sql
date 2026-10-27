@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS vehicles_owner_reg_uq ON vehicles (owner_id, reg_no)

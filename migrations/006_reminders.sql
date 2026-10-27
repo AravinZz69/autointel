@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS reminders (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), vehicle_id UUID NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE, owner_id TEXT NOT NULL, kind TEXT NOT NULL, due_date DATE NOT NULL, sent_at TIMESTAMPTZ NOT NULL DEFAULT now())

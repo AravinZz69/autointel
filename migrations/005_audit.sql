@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS audit_events (id BIGSERIAL PRIMARY KEY, user_id TEXT, action TEXT NOT NULL, entity TEXT, entity_id TEXT, meta JSONB, ip TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())
