@@ -36,7 +36,7 @@ export default async function (req, res) {
     await audit(req, 'vehicle.update', 'vehicle', id, { fields: sets.length });
   }
   const cfg = await loadRules(sc.id);
-  const v = (await db.query(`SELECT ${VEH_COLS} FROM vehicles WHERE id=$1`, [id])).rows[0];
+  const v = (await db.query(`SELECT ${VEH_COLS}, (SELECT s.vehicle_type FROM fleet_vehicle_specs s WHERE s.vehicle_id=vehicles.id AND s.owner_id=vehicles.owner_id LIMIT 1) AS vehicle_type FROM vehicles WHERE id=$1`, [id])).rows[0];
   const [docs, reports, logs, challans, inspections, work_orders, telemetry] = await Promise.all([
     db.query('SELECT id, doc_type, filename, extracted, confidence, status, mismatches, version, created_at FROM documents WHERE vehicle_id=$1 ORDER BY created_at DESC', [id]),
     db.query('SELECT id, audience, share_token IS NOT NULL AS shared, created_at FROM reports WHERE vehicle_id=$1 ORDER BY created_at DESC LIMIT 20', [id]),

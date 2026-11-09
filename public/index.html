@@ -4,15 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101a17">
-<title>AutoIntel · Vehicle Intelligence Workspace</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101a17'/%3E%3Cpath d='M5 21l3-7h16l3 7M8 21v3M24 21v3' stroke='%23c5f36c' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="manifest" href="/manifest.webmanifest">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="default">\n<link rel="stylesheet" href="/styles.css">
+<meta name="description" content="AutoIntel brings vehicle records, compliance, documents, fleet operations and shipment tracking into one source-aware workspace.">
+<meta property="og:title" content="AutoIntel · Vehicle Intelligence">
+<meta property="og:description" content="Vehicle records, inspections, compliance and fleet operations in one workspace.">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <div id="bar"></div><div id="boot"><div class="spinner"></div><small>Preparing your workspace…</small></div><div id="root"></div><div id="toast"></div>
-<script src="/app.js"></script><script src="/views.js"></script><script src="/details.js"></script><script src="/fleet.js"></script><script src="/fleet-ui.js"></script>\n<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>
+<script defer src="/app.js"></script>
+<script defer src="/views.js"></script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>
 </body>
 </html>

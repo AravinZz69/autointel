@@ -1,11 +1,13 @@
 import { db } from 'hatchable';
 import { scope,canWrite,audit } from 'lib/audit.js';
+import { startTrace } from 'lib/perf.js';
 export const access='user';export const methods=['GET','POST','PUT'];
 const validCoord=(v,min,max)=>v==null||v===''?null:(Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):NaN);
 const dateOrNull=v=>v?new Date(v):null;
 export default async function(req,res){
  const sc=await scope(req);
  if(req.method==='GET'){
+  const trace=startTrace(req,'fleet.shipments.list');
   const rows=(await db.query(`SELECT sh.*,
     v.reg_no,v.make,v.model,d.full_name AS driver_name,
     ev.event_type AS latest_event_type,ev.location AS latest_location,ev.detail AS latest_event_detail,ev.occurred_at AS latest_event_at,ev.latitude AS latest_latitude,ev.longitude AS latest_longitude,
@@ -15,6 +17,7 @@ export default async function(req,res){
    LEFT JOIN fleet_drivers d ON d.id=sh.driver_id AND d.owner_id=sh.owner_id
    LEFT JOIN LATERAL (SELECT event_type,location,detail,occurred_at,latitude,longitude FROM fleet_shipment_events WHERE shipment_id=sh.id AND owner_id=sh.owner_id ORDER BY occurred_at DESC LIMIT 1) ev ON true
    WHERE sh.owner_id=$1 ORDER BY sh.created_at DESC LIMIT 300`,[sc.id])).rows;
+  trace.finish({shipment_count:rows.length});
   return res.json({shipments:rows,source:'database'});
  }
  if(!canWrite(sc))return res.status(403).json({error:'Only admins and fleet managers can manage shipments.'});

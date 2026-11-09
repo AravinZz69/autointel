@@ -6,25 +6,88 @@
   const e = A.esc;
 
   let busy = 0;
+  const apiInflight = new Map(), apiCache = new Map();
+  let cacheEpoch = 0;
   function bar(on) {
     const b = $('#bar');
-    busy += on ? 1 : -1;
-    if (busy > 0) { b.style.opacity = 1; b.style.width = '70%'; }
-    else { b.style.width = '100%'; setTimeout(() => { if (!busy) { b.style.opacity = 0; b.style.width = 0; } }, 250); }
+    if (!b) return;
+    busy = Math.max(0, busy + (on ? 1 : -1));
+    if (busy > 0) { b.style.opacity = 1; b.style.width = '72%'; }
+    else { b.style.width = '100%'; setTimeout(() => { if (!busy) { b.style.opacity = 0; b.style.width = 0; } }, 220); }
   }
   A.api = async (path, opt = {}) => {
+    const method = String(opt.method || 'GET').toUpperCase();
+    const key = method + ':' + path + (opt.body ? ':' + JSON.stringify(opt.body) : '');
+    const canCache = method === 'GET' && opt.cache !== false;
+    const now = Date.now();
+    if (canCache) {
+      const cached = apiCache.get(key);
+      if (cached && cached.until > now) return cached.value;
+      if (apiInflight.has(key)) return apiInflight.get(key);
+    }
+    const requestEpoch = cacheEpoch;
     bar(1);
-    try {
-      const o = { method: opt.method || 'GET', headers: {}, credentials: 'same-origin' };
+    const request = (async () => {
+      const o = { method, headers: Object.assign({}, opt.headers || {}), credentials: 'same-origin' };
       if (opt.form) o.body = opt.form;
       else if (opt.body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(opt.body); }
+      if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) o.signal = AbortSignal.timeout(Math.min(30000, Math.max(1000, Number(opt.timeout) || 20000)));
       const r = await fetch('/api' + path, o);
       const t = await r.text();
-      let j; try { j = JSON.parse(t); } catch (x) { j = { error: t.slice(0, 200) }; }
+      let j; try { j = JSON.parse(t); } catch (x) { j = { error: t.slice(0, 240) }; }
       if (r.status === 401) { location.href = '/login?next=/'; throw new Error('Signed out'); }
-      if (!r.ok) throw new Error(j.error || 'Request failed (' + r.status + ')');
+      if (!r.ok) { const err = new Error(j.error || 'Request failed (' + r.status + ')'); err.status = r.status; throw err; }
       return j;
-    } finally { bar(0); }
+    })();
+    if (canCache) apiInflight.set(key, request);
+    try {
+      const value = await request;
+      if (canCache && requestEpoch === cacheEpoch) apiCache.set(key, { value, until: Date.now() + Math.min(15000, Math.max(0, Number(opt.ttl) || 5000)) });
+      if (method !== 'GET') { cacheEpoch++; apiCache.clear(); }
+      return value;
+    } finally {
+      if (canCache && apiInflight.get(key) === request) apiInflight.delete(key);
+      bar(0);
+    }
+  };
+  A.debounce = (fn, wait = 250) => { let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), wait); }; };
+  A.setMeta = (title, description) => {
+    document.title = title + ' · AutoIntel';
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'description'; document.head.appendChild(meta); }
+    meta.content = description || 'AutoIntel vehicle intelligence workspace for fleet records, compliance, inspections and operations.';
+  };
+  const perfState = { lcp: null, cls: 0, interaction: null };
+  try {
+    if ('PerformanceObserver' in window) {
+      new PerformanceObserver(list => { const items=list.getEntries(); if(items.length) perfState.lcp=Math.round(items[items.length-1].startTime); }).observe({type:'largest-contentful-paint',buffered:true});
+      new PerformanceObserver(list => { list.getEntries().forEach(x=>{if(!x.hadRecentInput)perfState.cls+=x.value;}); }).observe({type:'layout-shift',buffered:true});
+      new PerformanceObserver(list => { list.getEntries().forEach(x=>{const n=Math.round(x.duration);if(perfState.interaction==null||n>perfState.interaction)perfState.interaction=n;}); }).observe({type:'event',buffered:true,durationThreshold:16});
+    }
+  } catch (_) {}
+  const trackedPages = new Set();
+  A.trackPerf = route => {
+    const stamp=route+':'+Math.floor(Date.now()/10000);
+    if(trackedPages.has(stamp))return;
+    trackedPages.add(stamp);
+    setTimeout(()=>{
+      const nav=performance.getEntriesByType('navigation')[0];
+      const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+      const trace=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'ai-'+Date.now().toString(36);
+      const sample={
+        route:String(route||'unknown').replace(/[^a-z0-9_-]/gi,'').slice(0,40),
+        trace_id:trace,
+        load_ms:nav&&nav.loadEventEnd?Math.round(nav.loadEventEnd):null,
+        dom_interactive_ms:nav&&nav.domInteractive?Math.round(nav.domInteractive):null,
+        lcp_ms:perfState.lcp,
+        cls:Math.round(perfState.cls*10000)/10000,
+        interaction_ms:perfState.interaction,
+        viewport_width:Math.min(10000,innerWidth),
+        viewport_height:Math.min(10000,innerHeight),
+        network_type:connection&&connection.effectiveType?connection.effectiveType:'unknown'
+      };
+      A.api('/performance',{method:'POST',body:sample,cache:false,timeout:8000}).catch(()=>{});
+    },1800);
   };
   A.toast = (m, err) => {
     const d = document.createElement('div');
@@ -33,7 +96,7 @@
   };
   A.fail = (x) => A.toast(x.message || String(x), true);
   A.main = (html) => { const m = $('main'); m.innerHTML = html; m.style.animation = 'none'; m.offsetHeight; m.style.animation = ''; window.scrollTo(0, 0); };
-  A.skel = (n) => '<div class="grid g4">' + Array(n || 4).fill('<div class="card"><div class="skel" style="height:56px"></div></div>').join('') + '</div><div class="card skel" style="height:220px;margin-top:16px"></div>';
+  A.skel = (n) => '<div class="ai-skeleton-page" aria-label="Loading page" role="status"><div class="ai-skeleton-heading"><div class="skel" style="height:12px;width:150px"></div><div class="skel" style="height:32px;width:42%"></div><div class="skel" style="height:13px;width:65%"></div></div><div class="ai-skeleton-kpis">'+Array.from({length:n||4},()=>'<div class="card ai-skeleton-card"><div class="skel" style="height:12px;width:55%"></div><div class="skel" style="height:29px;width:38%;margin-top:15px"></div><div class="skel" style="height:10px;width:70%;margin-top:11px"></div></div>').join('')+'</div><div class="ai-skeleton-grid"><div class="card"><div class="skel" style="height:18px;width:38%"></div><div class="skel" style="height:205px;margin-top:18px"></div></div><div class="card"><div class="skel" style="height:18px;width:48%"></div><div class="skel" style="height:205px;margin-top:18px"></div></div></div></div>';
   A.ring = (s, big) => { const c = s >= 85 ? '#16a34a' : s >= 60 ? '#d97706' : '#dc2626'; return `<div class="ring ${big ? 'big' : ''}" style="--p:${s};--c:${c}"><span>${s}</span></div>`; };
   const LBL = { valid: 'Valid', due_soon: 'Due soon', expired: 'Expired', unknown: 'No date', pending: 'Needs review', needs_manual: 'Enter manually', confirmed: 'Confirmed' };
   A.badge = (s) => `<span class="badge ${e(s)}">${e(LBL[s] || s)}</span>`;
@@ -59,6 +122,7 @@
   const icon = (d) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 
   function landing() {
+    A.setMeta('Vehicle intelligence platform','AutoIntel brings vehicle records, compliance, documents, fleet operations and shipment tracking into one source-aware workspace.');
     $('#root').innerHTML = `<div class="public-landing">
 <header class="landing-nav">
   <a class="landing-brand" href="/" aria-label="AutoIntel home"><span class="landing-mark">AI</span><span>AutoIntel<small>VEHICLE INTELLIGENCE</small></span></a>
@@ -119,7 +183,7 @@
     <div class="landing-cta-image"></div><div class="landing-cta-shade"></div><div class="landing-cta-copy"><span class="landing-eyebrow">MAKE THE NEXT MOVE CLEARER</span><h2>Turn vehicle records<br>into <span>decisions you can explain.</span></h2><p>Start with one registration. Add documents, review important dates and build a clearer picture from the information available.</p><a class="landing-primary" href="/login?next=%2F%23%2Fadd">Start with a vehicle <span>↗</span></a></div><div class="landing-cta-badge"><b>15</b><span>capability areas</span><small>one connected workspace</small></div>
   </section>
 </main>
-<footer class="landing-footer"><div class="landing-footer-main"><a class="landing-brand" href="/"><span class="landing-mark">AI</span><span>AutoIntel<small>VEHICLE INTELLIGENCE</small></span></a><p>Clarity across vehicle records, documents and decisions.</p><div class="landing-footer-start"><span>READY TO START?</span><b>Bring your vehicle records into focus.</b><a href="/login?next=%2F%23%2Fadd">Create your workspace <strong>↗</strong></a><small>Sign-in is required before private vehicle data can be saved.</small></div></div><div class="landing-footer-links"><div><b>PLATFORM</b><a href="#capabilities">Vehicle profiles</a><a href="#capabilities">Document intelligence</a><a href="#how-it-works">Rules & reminders</a></div><div><b>WORKFLOWS</b><a href="#teams">Vehicle owners</a><a href="#teams">Dealers & fleets</a><a href="#teams">Service teams</a></div><div><b>YOUR WORKSPACE</b><a href="/login?next=%2F%23%2Fdashboard">Sign in</a><a href="/login?next=%2F%23%2Fadd">Start a vehicle check</a><a href="#trust">Security & data use</a></div></div><div class="landing-footer-bottom"><span>© AutoIntel · Vehicle intelligence workspace</span><span>Authorised data only · Review before relying on extracted values</span></div></footer>
+<footer class="landing-footer"><div class="landing-footer-main"><a class="landing-brand" href="/"><span class="landing-mark">AI</span><span>AutoIntel<small>VEHICLE INTELLIGENCE</small></span></a><p>Clarity across vehicle records, documents and decisions.</p><div class="landing-footer-start"><span>READY TO START?</span><b>Bring your vehicle records into focus.</b><a href="/login?next=%2F%23%2Fadd">Create your workspace <strong>↗</strong></a><small>Sign-in is required before private vehicle data can be saved.</small></div></div><div class="landing-footer-links"><div><b>PLATFORM</b><a href="#capabilities">Vehicle profiles</a><a href="#capabilities">Document intelligence</a><a href="#how-it-works">Rules & reminders</a></div><div><b>WORKFLOWS</b><a href="#teams">Vehicle owners</a><a href="#teams">Dealers & fleets</a><a href="#teams">Service teams</a></div><div><b>YOUR WORKSPACE</b><a href="/login?next=%2F%23%2Fdashboard">Sign in</a><a href="/login?next=%2F%23%2Fadd">Start a vehicle check</a><a href="#trust">Security & data use</a></div></div><div class="landing-footer-bottom"><span>© ${new Date().getFullYear()} AutoIntel · Vehicle intelligence workspace</span><span>Authorised data only · Review before relying on extracted values</span></div></footer>
 </div>`;
     const lookup = $('#landing-lookup');
     if (lookup) lookup.onsubmit = (ev) => {
@@ -152,22 +216,87 @@
       ['INTELLIGENCE', NAV.slice(9, 11)],
       ['ADMINISTRATION', NAV.slice(11)]
     ];
-    $('#root').innerHTML = `<div class="shell"><button class="btn s menu-btn" onclick="document.querySelector('.side').classList.toggle('open')">☰ Menu</button>
-<aside class="side"><div class="logo"><i>${icon('M5 17l2-6h10l2 6M7 17v2M17 17v2').replace('currentColor', '#17211d')}</i><div>AutoIntel<small>Vehicle intelligence</small></div></div>
-<nav class="nav">${groups.map((g) => '<div class="nav-label">'+g[0]+'</div>'+g[1].map((n) => `<a href="#/${n[0]}" data-n="${n[0]}">${icon(n[2])}${n[1]}</a>`).join('')).join('')}</nav>
-<div class="foot"><b>${e(A.me.user.email)}</b><span class="badge unknown" id="rolebadge">${e(A.me.profile.role)}</span><br><br><a href="#" onclick="A.out();return false">Sign out</a></div></aside><main></main></div>`;
+    const userEmail = A.me.user.email || '';
+    $('#root').innerHTML = `<div class="shell"><button class="btn s menu-btn" id="app-menu-toggle" type="button" aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false">☰</button><button class="nav-backdrop" id="nav-backdrop" type="button" aria-label="Close navigation"></button>
+<aside class="side" id="app-sidebar"><a class="logo" href="#/dashboard" aria-label="AutoIntel home"><i>${icon('M5 17l2-6h10l2 6M7 17v2M17 17v2').replace('currentColor', '#17211d')}</i><span>AutoIntel<small>Vehicle intelligence</small></span></a>
+<nav class="nav" aria-label="Workspace navigation">${groups.map((g) => '<div class="nav-label">'+g[0]+'</div>'+g[1].map((n) => `<a href="#/${n[0]}" data-n="${n[0]}">${icon(n[2])}${n[1]}</a>`).join('')).join('')}</nav>
+<div class="foot"><b><a href="mailto:${e(userEmail)}" aria-label="Email ${e(userEmail)}">${e(userEmail)}</a></b><span class="badge unknown" id="rolebadge">${e(A.me.profile.role)}</span><br><br><a href="#" id="sign-out">Sign out</a></div></aside><main></main></div>`;
+    const side = $('#app-sidebar'), menu = $('#app-menu-toggle'), backdrop = $('#nav-backdrop');
+    const toggle = open => { side.classList.toggle('open', open); backdrop.classList.toggle('visible', open); menu.setAttribute('aria-expanded', String(open)); menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation'); };
+    menu.onclick = () => toggle(!side.classList.contains('open'));
+    backdrop.onclick = () => toggle(false);
+    side.querySelectorAll('.nav a').forEach(a => a.addEventListener('click', () => toggle(false)));
+    document.addEventListener('keydown', ev => { if(ev.key==='Escape') toggle(false); });
+    $('#sign-out').onclick = ev => { ev.preventDefault(); A.out(); };
   }
   A.out = async () => { try { await window.hatchable.auth.signOut(); } catch (x) {} location.href = '/'; };
 
+  const pageBundles = {
+    vehicle: '/details.js',
+    advisor: '/details.js',
+    report: '/details.js',
+    dashboard: '/fleet-ui.js',
+    fleetops: '/fleet-ui.js',
+    shipments: '/fleet-ui.js'
+  };
+  const loadedBundles = new Map();
+  function loadBundle(src) {
+    if (!src || loadedBundles.has(src)) return loadedBundles.get(src) || Promise.resolve();
+    const promise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src; script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error('Could not load page module: ' + src));
+      document.body.appendChild(script);
+    });
+    loadedBundles.set(src, promise);
+    promise.catch(() => loadedBundles.delete(src));
+    return promise;
+  }
+  const pageMeta = {
+    dashboard:['Insights','Fleet health, costs, vehicle mix and compliance trends.'],
+    vehicles:['Vehicles','Browse vehicle records, compliance scores and saved evidence.'],
+    vehicle:['Vehicle profile','Review vehicle compliance, documents, inspections and condition history.'],
+    report:['Vehicle report','Review a source-labelled vehicle intelligence report.'],
+    add:['Add vehicle','Create or import a vehicle profile.'],
+    documents:['Document vault','Upload and review vehicle documents.'],
+    fleetops:['Fleet command','Fleet maintenance, vehicle assignments, capacity and dispatch operations.'],
+    shipments:['Shipment tracking','Track shipments, assigned drivers, cargo, routes and delivery events.'],
+    fleet:['Fleet operations','Manage drivers, work orders, expenses, inspections and fleet tasks.'],
+    workspace:['Organisations','Manage organisation workspaces and permissions.'],
+    provider:['Data providers','Review authorised provider configuration and health.'],
+    advisor:['AI advisor','Ask questions grounded in stored fleet records.'],
+    reports:['Reports','Generate and review vehicle reports.'],
+    reminders:['Reminders','Review compliance and operational reminders.'],
+    admin:['Admin and audit','Review system activity and administration.'],
+    settings:['Settings','Manage your AutoIntel account settings.']
+  };
   async function route() {
     if (!A.me || !A.me.user) return;
     const parts = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/');
     const name = parts[0];
-    document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('on', a.dataset.n === (name === 'vehicle' ? 'vehicles' : name)));
-    document.querySelector('.side').classList.remove('open');
-    const v = A.views[name] || A.views.dashboard;
+    const meta = pageMeta[name];
+    document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.n === (name === 'vehicle' ? 'vehicles' : name)));
+    const side = $('.side'); if(side) side.classList.remove('open');
+    const backdrop = $('#nav-backdrop'); if(backdrop) backdrop.classList.remove('visible');
+    const menu = $('#app-menu-toggle'); if(menu) menu.setAttribute('aria-expanded','false');
+    if (!meta) {
+      A.setMeta('Page not found','The AutoIntel page you requested could not be found.');
+      A.main('<section class="ai-not-found"><div class="ai-404-code">404</div><h1>Page not found</h1><p>This workspace route does not exist or may have moved.</p><a class="btn p" href="#/dashboard">Back to Insights</a><a class="btn" href="#/vehicles">Browse vehicles</a></section>');
+      return;
+    }
+    A.setMeta(meta[0],meta[1]);
     A.main(A.skel());
-    try { await v(parts[1]); } catch (x) { A.main(`<div class="empty"><h2>Something went wrong</h2><p>${e(x.message)}</p><a class="btn" href="#/dashboard">Back to dashboard</a></div>`); }
+    try {
+      await loadBundle(pageBundles[name]);
+      const view = A.views[name];
+      if (typeof view !== 'function') throw new Error('This page is not available in the current build.');
+      await view(parts[1]);
+      A.trackPerf(name);
+    } catch (x) {
+      A.main(`<div class="empty ai-error-state"><h2>Unable to load this page</h2><p>${e(x.message)}</p><button class="btn" id="route-retry">Retry</button><a class="btn" href="#/dashboard">Back to Insights</a></div>`);
+      const retry=$('#route-retry'); if(retry)retry.onclick=()=>route();
+    }
   }
   A.go = (h) => { if (location.hash === h) route(); else location.hash = h; };
 
@@ -184,27 +313,39 @@ ${d.docs_to_review ? `<p style="margin-top:16px"><span class="badge pending">${d
   };
 
   A.views.vehicles = async () => {
-    const list = await A.api('/vehicles/list');
-    let statusFilter = 'all';
-    const draw = (q) => {
-      const f = list.filter((v) => {
-        const status = v.health.items.some((i) => i.status === 'expired') ? 'expired' : v.health.items.some((i) => i.status === 'due_soon') ? 'due_soon' : 'valid';
-        return (v.reg_no + ' ' + (v.make || '') + ' ' + (v.model || '')).toLowerCase().includes((q || '').toLowerCase()) && (statusFilter === 'all' || status === statusFilter);
-      });
-      $('#vl').innerHTML = f.length ? f.map((v) => `<div class="card veh" onclick="A.go('#/vehicle/${v.id}')">${A.ring(v.health.score)}<div style="flex:1;min-width:0"><span class="plate">${e(v.reg_no)}</span><h3 style="margin-top:6px">${e(v.make)} ${e(v.model)}</h3><small>${e(v.fuel || 'Fuel not recorded')} · ${e(v.mfg_year || 'Year unknown')}</small></div>${A.badge(v.health.items.some((i) => i.status === 'expired') ? 'expired' : v.health.items.some((i) => i.status === 'due_soon') ? 'due_soon' : 'valid')}</div>`).join('') : '<div class="empty">No vehicles match these filters.</div>';
-      $('#shown').textContent = f.length + ' shown';
+    let list=[],cursor=null,hasMore=false,loading=false,statusFilter='all',query='';
+    const photo=v=>{
+      const kind=String((v.vehicle_type||'')+' '+(v.make||'')+' '+(v.model||'')).toLowerCase();
+      const src=/two.?wheeler|motorcycle|scooter|bike/.test(kind)?'/assets/two-wheeler.webp':/truck|lorry|container|bus/.test(kind)?'/assets/truck.webp':/suv/.test(kind)?'/assets/suv.webp':/hatch|swift|altroz|i20|baleno|tiago|polo/.test(kind)?'/assets/hatchback.webp':'/assets/sedan.webp';
+      return '<img class="vehicle-list-photo" src="'+src+'" alt="Illustrative vehicle photo; model identity is not verified" loading="lazy" decoding="async" width="640" height="415">';
     };
-    A.main(`<div class="topline"><div class="crumb">AUTOINTEL / VEHICLE RECORDS</div><span class="badge unknown">Private workspace</span></div><div class="head"><div><h1>Vehicle records</h1><p>Search, review and prioritise every vehicle in your workspace.</p></div><a class="btn p" href="#/add">+ Add vehicle</a></div>${list.length ? '<div class="row" style="margin-bottom:12px"><input id="q" placeholder="Search registration, make or model" style="max-width:390px"><span class="mute" id="shown"></span></div><div class="chips" style="margin-top:0"><button class="chip active" data-filter="all">All vehicles</button><button class="chip" data-filter="expired">Expired</button><button class="chip" data-filter="due_soon">Due soon</button><button class="chip" data-filter="valid">No expiry flags</button></div>' : ''}<div class="grid g3" id="vl"></div>`);
-    if (!list.length) $('#vl').innerHTML = '<div class="card empty" style="grid-column:1/-1"><h2>No vehicles yet</h2><p>Add one by registration number to start your intelligence workspace.</p><a class="btn p" href="#/add">Add vehicle</a></div>';
-    else {
-      draw('');
-      $('#q').oninput = (ev) => draw(ev.target.value);
-      document.querySelectorAll('[data-filter]').forEach((b) => b.onclick = () => {
-        statusFilter = b.dataset.filter;
-        document.querySelectorAll('[data-filter]').forEach((x) => x.classList.toggle('active', x === b));
-        draw($('#q').value);
-      });
-    }
+    const status=v=>v.health.items.some(i=>i.status==='expired')?'expired':v.health.items.some(i=>i.status==='due_soon')?'due_soon':'valid';
+    const draw=()=>{
+      const filtered=list.filter(v=>(v.reg_no+' '+(v.make||'')+' '+(v.model||'')+' '+(v.variant||'')).toLowerCase().includes(query)&&(statusFilter==='all'||status(v)===statusFilter));
+      $('#vl').innerHTML=filtered.length?filtered.map(v=>'<a class="card vehicle-list-card" href="#/vehicle/'+e(v.id)+'">'+photo(v)+'<div class="vehicle-list-copy"><div><span class="plate">'+e(v.reg_no)+'</span>'+A.badge(status(v))+'</div><h3>'+e([v.make,v.model].filter(Boolean).join(' ')||'Vehicle profile')+'</h3><small>'+e(v.fuel||'Fuel not recorded')+' · '+e(v.mfg_year||'Year unknown')+' · '+e(v.odometer==null?'Odometer not recorded':Number(v.odometer).toLocaleString()+' km')+'</small><div class="vehicle-list-foot"><span>Health score</span><b>'+(v.health&&v.health.score!=null?v.health.score+'/100':'Not available')+'</b></div></div></a>').join(''):'<div class="empty" style="grid-column:1/-1">No vehicles match these filters.</div>';
+      $('#shown').textContent=filtered.length+' shown on this page · '+list.length+' loaded';
+      $('#load-more').hidden=!hasMore;
+      $('#load-more').disabled=loading;
+      $('#load-more').textContent=loading?'Loading…':hasMore?'Load more vehicles':'All available records loaded';
+    };
+    const fetchPage=async(reset)=>{
+      if(loading)return;loading=true;
+      if(reset){list=[];cursor=null;hasMore=false;}
+      draw();
+      try{
+        const path='/vehicles/list?page=1&limit=50'+(cursor?'&cursor_time='+encodeURIComponent(cursor.created_at)+'&cursor_id='+encodeURIComponent(cursor.id):'');
+        const result=await A.api(path,{cache:false});
+        list=reset?result.vehicles:list.concat(result.vehicles||[]);
+        hasMore=!!result.has_more;cursor=result.next_cursor||null;
+      }catch(x){if(!list.length)throw x;A.fail(x);}
+      finally{loading=false;draw();}
+    };
+    A.main('<div class="topline"><div class="crumb">AUTOINTEL / VEHICLE RECORDS</div><span class="badge unknown">Private workspace</span></div><div class="head"><div><h1>Vehicle records</h1><p>Search, review and prioritise your saved vehicle profiles.</p></div><a class="btn p" href="#/add">+ Add vehicle</a></div><div class="row" style="margin-bottom:12px"><input id="q" placeholder="Search registration, make or model" aria-label="Search vehicles" autocomplete="off" style="max-width:390px"><span class="mute" id="shown">Loading first 50 records…</span></div><div class="chips" style="margin-top:0"><button class="chip active" data-filter="all">All vehicles</button><button class="chip" data-filter="expired">Expired</button><button class="chip" data-filter="due_soon">Due soon</button><button class="chip" data-filter="valid">No expiry flags</button></div><div class="grid g3" id="vl">'+Array(6).fill('<div class="card"><div class="skel" style="height:125px"></div><div class="skel" style="height:15px;width:55%;margin-top:14px"></div><div class="skel" style="height:11px;width:80%;margin-top:9px"></div></div>').join('')+'</div><div class="vehicle-pager"><button class="btn" id="load-more" hidden>Load more vehicles</button></div>');
+    $('#q').oninput=A.debounce(ev=>{query=String(ev.target.value||'').toLowerCase().trim();draw();},220);
+    document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{statusFilter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));draw();});
+    $('#load-more').onclick=()=>A.btn($('#load-more'),()=>fetchPage(false));
+    await fetchPage(true);
+    if(!list.length)$('#vl').innerHTML='<div class="card empty" style="grid-column:1/-1"><h2>No vehicles yet</h2><p>Add one by registration number to start your intelligence workspace.</p><a class="btn p" href="#/add">Add vehicle</a></div>';
   };
 
   const F = [['reg_no', 'Registration no.', 'text'], ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['variant', 'Variant', 'text'], ['fuel', 'Fuel', 'text'], ['color', 'Colour', 'text'], ['mfg_year', 'Year', 'number'], ['odometer', 'Odometer (km)', 'number'], ['owner_name', 'Owner name', 'text'], ['insurance_provider', 'Insurer', 'text'], ['insurance_expiry', 'Insurance expiry', 'date'], ['puc_expiry', 'PUC expiry', 'date'], ['rc_expiry', 'RC validity', 'date'], ['fitness_expiry', 'Fitness expiry', 'date'], ['road_tax_expiry', 'Road tax expiry', 'date']];

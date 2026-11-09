@@ -2,9 +2,11 @@ import { db } from 'hatchable';
 import { scope } from 'lib/audit.js';
 import { VEH_COLS, evaluate } from 'lib/rules.js';
 import { loadRules } from 'lib/settings.js';
+import { startTrace } from 'lib/perf.js';
 export const access='user';
 export const methods=['GET'];
 export default async function(req,res){
+ const trace=startTrace(req,'fleet.summary');
  const sc=await scope(req), cfg=await loadRules(sc.id);
  const [vr,wr,cr,er,ir,dr]=await Promise.all([
   db.query(`SELECT ${VEH_COLS} FROM vehicles WHERE owner_id=$1 ORDER BY created_at DESC LIMIT 1000`,[sc.id]),
@@ -30,5 +32,6 @@ export default async function(req,res){
  for(const x of monthRows){months[x.month]=months[x.month]||{};months[x.month][x.category]=Number(x.amount);}
  const orders=(await db.query("SELECT id,vehicle_id,title,category,status,cost,due_date FROM fleet_work_orders WHERE owner_id=$1 AND status IN ('open','in_progress') ORDER BY due_date NULLS LAST LIMIT 12",[sc.id])).rows;
  expiry.sort((a,b)=>a.days-b.days);
+ trace.finish({vehicle_count:vehicles.length,expiry_count:expiry.length});
  res.json({metrics:{...metrics,compliant_pct:vehicles.length?Math.round(metrics.compliant/vehicles.length*100):null,avg_health:vehicles.length?Math.round(health/vehicles.length):null,avg_completeness:vehicles.length?Math.round(completeness/vehicles.length):null},expiry:expiry.slice(0,30),work_orders:orders,charts:{fuel,makes,ages,state,months,health_scores:scores},empty:vehicles.length===0,source:'database'});
 }

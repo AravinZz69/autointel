@@ -1,7 +1,9 @@
 import { db } from 'hatchable';
 import { scope } from 'lib/audit.js';
+import { startTrace } from 'lib/perf.js';
 export const access='user';export const methods=['GET'];
 export default async function(req,res){
+ const trace=startTrace(req,'fleet.transport');
  const sc=await scope(req);
  const [counts,fuel,vehicles,shipments]=await Promise.all([
   db.query(`SELECT
@@ -46,6 +48,7 @@ export default async function(req,res){
  const raw=counts.rows[0],configured=vehicles.rows.filter(v=>Number(v.configured_efficiency)>0).map(v=>Number(v.configured_efficiency));
  const actual=fuel.rows[0]?.km_per_litre==null?null:Number(fuel.rows[0].km_per_litre);
  const efficiencies=configured.length?configured:[];
+ trace.finish({vehicle_count:vehicles.rows.length,shipment_count:shipments.rows.length});
  res.json({
   metrics:{...raw,average_efficiency_kmpl:efficiencies.length?Math.round(efficiencies.reduce((a,b)=>a+b,0)/efficiencies.length*10)/10:actual},
   vehicles:vehicles.rows,

@@ -151,3 +151,13 @@ owner_column = "owner_id"
 read = "own"
 write = "own"
 owner_column = "owner_id"
+
+[db.tables.fleet_background_jobs]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_performance_events]
+read = "own"
+write = "own"
+owner_column = "owner_id"
