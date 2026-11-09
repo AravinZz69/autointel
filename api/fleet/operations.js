@@ -7,7 +7,7 @@ export default async function(req,res){
  const vehicle=async id=>(await db.query('SELECT id FROM vehicles WHERE id=$1 AND owner_id=$2',[id,sc.id])).rows[0];
  if(req.method==='GET'){
   const [drivers,orders,inspections,expenses,incidents,tasks,telemetry,assignments,policies]=await Promise.all([
-   db.query("SELECT id,full_name,email,CASE WHEN phone IS NULL THEN NULL ELSE '••••'||right(phone,4) END AS phone_masked,CASE WHEN licence_number IS NULL THEN NULL ELSE '••••'||right(licence_number,4) END AS licence_masked,licence_expiry,status,created_at FROM fleet_drivers WHERE owner_id=$1 ORDER BY full_name",[sc.id]),
+   db.query("SELECT id,full_name,email,CASE WHEN $2 IN ('admin','fleet_manager') THEN phone ELSE NULL END AS phone_authorized,CASE WHEN phone IS NULL THEN NULL ELSE '••••'||right(phone,4) END AS phone_masked,CASE WHEN licence_number IS NULL THEN NULL ELSE '••••'||right(licence_number,4) END AS licence_masked,licence_expiry,status,created_at FROM fleet_drivers WHERE owner_id=$1 ORDER BY full_name",[sc.id,sc.role]),
    db.query('SELECT * FROM fleet_work_orders WHERE owner_id=$1 ORDER BY opened_at DESC LIMIT 100',[sc.id]),
    db.query('SELECT * FROM fleet_inspections WHERE owner_id=$1 ORDER BY inspected_at DESC LIMIT 100',[sc.id]),
    db.query('SELECT * FROM fleet_expenses WHERE owner_id=$1 ORDER BY occurred_on DESC LIMIT 200',[sc.id]),

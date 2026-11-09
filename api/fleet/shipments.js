@@ -8,6 +8,11 @@ export default async function(req,res){
  const sc=await scope(req);
  if(req.method==='GET'){
   const trace=startTrace(req,'fleet.shipments.list');
+  const paged=req.query.page==='1'||!!req.query.cursor_time||!!req.query.cursor_id;
+  const limit=Math.min(100,Math.max(1,Number.parseInt(req.query.limit,10)||50));
+  const cursorTime=req.query.cursor_time||null,cursorId=req.query.cursor_id||null;
+  if((cursorTime&&!/^\d{4}-\d{2}-\d{2}T/.test(cursorTime))||(cursorId&&!/^[0-9a-f-]{36}$/i.test(cursorId))||(!!cursorTime!==!!cursorId))return res.status(400).json({error:'Invalid shipment cursor.'});
+  const size=paged?limit+1:300;
   const rows=(await db.query(`SELECT sh.*,
     v.reg_no,v.make,v.model,d.full_name AS driver_name,
     ev.event_type AS latest_event_type,ev.location AS latest_location,ev.detail AS latest_event_detail,ev.occurred_at AS latest_event_at,ev.latitude AS latest_latitude,ev.longitude AS latest_longitude,
@@ -16,8 +21,14 @@ export default async function(req,res){
    LEFT JOIN vehicles v ON v.id=sh.vehicle_id AND v.owner_id=sh.owner_id
    LEFT JOIN fleet_drivers d ON d.id=sh.driver_id AND d.owner_id=sh.owner_id
    LEFT JOIN LATERAL (SELECT event_type,location,detail,occurred_at,latitude,longitude FROM fleet_shipment_events WHERE shipment_id=sh.id AND owner_id=sh.owner_id ORDER BY occurred_at DESC LIMIT 1) ev ON true
-   WHERE sh.owner_id=$1 ORDER BY sh.created_at DESC LIMIT 300`,[sc.id])).rows;
-  trace.finish({shipment_count:rows.length});
+   WHERE sh.owner_id=$1 AND (NOT $2::boolean OR (sh.created_at,sh.id)<($3::timestamptz,$4::uuid))
+   ORDER BY sh.created_at DESC,sh.id DESC LIMIT $5`,[sc.id,paged,cursorTime,cursorId,size])).rows;
+  if(paged){
+   const hasMore=rows.length>limit,pageRows=rows.slice(0,limit),last=pageRows[pageRows.length-1];
+   trace.finish({shipment_count:pageRows.length,paged:true,has_more:hasMore});
+   return res.json({shipments:pageRows,has_more:hasMore,next_cursor:hasMore&&last?{created_at:last.created_at,id:last.id}:null,source:'database'});
+  }
+  trace.finish({shipment_count:rows.length,paged:false});
   return res.json({shipments:rows,source:'database'});
  }
  if(!canWrite(sc))return res.status(403).json({error:'Only admins and fleet managers can manage shipments.'});

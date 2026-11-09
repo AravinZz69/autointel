@@ -326,7 +326,7 @@ ${d.docs_to_review ? `<p style="margin-top:16px"><span class="badge pending">${d
     let list=[],cursor=null,hasMore=false,loading=false,statusFilter='all',query='';
     const photo=v=>{
       const kind=String((v.vehicle_type||'')+' '+(v.make||'')+' '+(v.model||'')).toLowerCase();
-      const src=/two.?wheeler|motorcycle|scooter|bike/.test(kind)?'/assets/two-wheeler.webp':/truck|lorry|container|bus/.test(kind)?'/assets/truck.webp':/suv/.test(kind)?'/assets/suv.webp':/hatch|swift|altroz|i20|baleno|tiago|polo/.test(kind)?'/assets/hatchback.webp':'/assets/sedan.webp';
+      const src=/two.?wheeler|motorcycle|scooter|bike|royal enfield|classic 350|hunter 350|bullet|splendor|activa|jupiter|ntorq|access 125/.test(kind)?'/assets/two-wheeler.webp':/truck|lorry|container|bus|ashok leyland|bharatbenz|eicher pro|tata prima/.test(kind)?'/assets/truck.webp':/suv|sport utility|nexon|creta|seltos|xuv|punch|harrier|safari|venue|brezza|scorpio|fortuner|ertiga|innova/.test(kind)?'/assets/suv.webp':/hatch|swift|altroz|i20|baleno|tiago|polo|wagon.?r|kwid|ignis|celerio/.test(kind)?'/assets/hatchback.webp':'/assets/sedan.webp';
       return '<img class="vehicle-list-photo" src="'+src+'" alt="Illustrative vehicle photo; model identity is not verified" loading="lazy" decoding="async" width="640" height="415">';
     };
     const status=v=>v.health.items.some(i=>i.status==='expired')?'expired':v.health.items.some(i=>i.status==='due_soon')?'due_soon':'valid';
