@@ -13,7 +13,7 @@ export default async function (req, res) {
   if (q.length < 3) return res.status(400).json({ error: 'Ask a question' });
   if (await aiLimited(req)) return res.status(429).json({ error: 'Too many AI requests. Wait a minute and try again.' });
   const sc = await scope(req);
-  const cfg = await loadRules();
+  const cfg = await loadRules(sc.id);
   let facts;
   if (req.body.vehicle_id) {
     const v = (await db.query(`SELECT ${VEH_COLS} FROM vehicles WHERE id=$1 AND owner_id=$2`, [req.body.vehicle_id, sc.id])).rows[0];

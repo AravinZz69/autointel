@@ -11,7 +11,7 @@ export default async function (req, res) {
   const ids = String(req.query.ids || '').split(',').filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 4);
   if (ids.length < 2) return res.status(400).json({ error: 'Pick 2 to 4 vehicles' });
   const sc = await scope(req);
-  const cfg = await loadRules();
+  const cfg = await loadRules(sc.id);
   const out = [];
   for (const id of ids) {
     const v = (await db.query(`SELECT ${VEH_COLS} FROM vehicles WHERE id=$1 AND owner_id=$2`, [id, sc.id])).rows[0];

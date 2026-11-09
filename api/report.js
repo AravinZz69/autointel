@@ -33,7 +33,7 @@ export default async function (req, res) {
   const v = (await db.query(`SELECT ${VEH_COLS} FROM vehicles WHERE id=$1 AND owner_id=$2`, [b.vehicle_id, sc.id])).rows[0];
   if (!v) return res.status(404).json({ error: 'Vehicle not found' });
   if (await aiLimited(req)) return res.status(429).json({ error: 'Too many AI requests. Wait a minute and try again.' });
-  const cfg = await loadRules();
+  const cfg = await loadRules(sc.id);
   const { facts, health, ins } = await factsFor(v, cfg);
   facts.report_audience = aud; facts.report_kind = kind;
   let r;
