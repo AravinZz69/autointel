@@ -16,7 +16,7 @@ export default async function(req,res){
     if(item.days!==null&&item.days<=cfg.due_soon_days){
      const title=item.label+(item.days<0?' expired':' expires soon');
      const body=v.reg_no+' · '+(item.days<0?Math.abs(item.days)+' days overdue':'due in '+item.days+' days');
-     const recipients=owner.startsWith('org:')?(await db.query("SELECT user_id,email FROM org_members WHERE org_id=$1 AND user_id IS NOT NULL AND role IN ('owner','admin','member') LIMIT 10",[owner.slice(4)])).rows:[{user_id:owner,email:(await db.query('SELECT email FROM profiles WHERE user_id=$1',[owner])).rows[0]?.email}];
+     const recipients=owner.startsWith('org:')?(await db.query("SELECT user_id,email FROM org_members WHERE org_id=$1 AND user_id IS NOT NULL AND role IN ('owner','admin','member','fleet_manager','driver') LIMIT 100",[owner.slice(4)])).rows:[{user_id:owner,email:(await db.query('SELECT email FROM profiles WHERE user_id=$1',[owner])).rows[0]?.email}];
      for(const recipient of recipients){
       if(!recipient.user_id)continue;
       const key='expiry:'+v.id+':'+item.key+':'+item.date+':'+recipient.user_id;
@@ -28,12 +28,12 @@ export default async function(req,res){
   }
   const drivers=(await db.query("SELECT id,full_name,licence_expiry FROM fleet_drivers WHERE owner_id=$1 AND status='active' AND licence_expiry<=current_date+30",[owner])).rows;
   for(const d of drivers){
-   const recipients=owner.startsWith('org:')?(await db.query("SELECT user_id,email FROM org_members WHERE org_id=$1 AND user_id IS NOT NULL AND role IN ('owner','admin','member') LIMIT 10",[owner.slice(4)])).rows:[{user_id:owner,email:(await db.query('SELECT email FROM profiles WHERE user_id=$1',[owner])).rows[0]?.email}];
+   const recipients=owner.startsWith('org:')?(await db.query("SELECT user_id,email FROM org_members WHERE org_id=$1 AND user_id IS NOT NULL AND role IN ('owner','admin','member','fleet_manager','driver') LIMIT 100",[owner.slice(4)])).rows:[{user_id:owner,email:(await db.query('SELECT email FROM profiles WHERE user_id=$1',[owner])).rows[0]?.email}];
    for(const recipient of recipients){if(!recipient.user_id)continue;const key='licence:'+d.id+':'+d.licence_expiry+':'+recipient.user_id;const ins=await db.query('INSERT INTO fleet_notifications(owner_id,user_id,kind,title,body,due_at,dedupe_key) VALUES($1,$2,\'driver_licence\',$3,$4,$5,$6) ON CONFLICT(owner_id,dedupe_key) DO NOTHING RETURNING id,user_id,title,body',[owner,recipient.user_id,'Driver licence expiry · '+d.full_name,'Licence due '+d.licence_expiry,d.licence_expiry,key]);if(ins.rows.length){created++;pending.push({...ins.rows[0],email:recipient.email});}}
   }
   const tasks=(await db.query("SELECT id,vehicle_id,title,due_date FROM fleet_tasks WHERE owner_id=$1 AND status IN ('open','in_progress') AND due_date<=current_date+7 LIMIT 500",[owner])).rows;
   for(const task of tasks){
-   const recipients=owner.startsWith('org:')?(await db.query("SELECT user_id,email FROM org_members WHERE org_id=$1 AND user_id IS NOT NULL AND role IN ('owner','admin','member') LIMIT 10",[owner.slice(4)])).rows:[{user_id:owner,email:(await db.query('SELECT email FROM profiles WHERE user_id=$1',[owner])).rows[0]?.email}];
+   const recipients=owner.startsWith('org:')?(await db.query("SELECT user_id,email FROM org_members WHERE org_id=$1 AND user_id IS NOT NULL AND role IN ('owner','admin','member','fleet_manager','driver') LIMIT 100",[owner.slice(4)])).rows:[{user_id:owner,email:(await db.query('SELECT email FROM profiles WHERE user_id=$1',[owner])).rows[0]?.email}];
    for(const recipient of recipients){if(!recipient.user_id)continue;const key='task:'+task.id+':'+recipient.user_id;const ins=await db.query('INSERT INTO fleet_notifications(owner_id,user_id,vehicle_id,kind,title,body,due_at,dedupe_key) VALUES($1,$2,$3,\'task\',$4,$5,$6,$7) ON CONFLICT(owner_id,dedupe_key) DO NOTHING RETURNING id,user_id,title,body',[owner,recipient.user_id,task.vehicle_id,task.title,'Action due '+(task.due_date||'soon'),task.due_date,key]);if(ins.rows.length){created++;pending.push({...ins.rows[0],email:recipient.email});}}
   }
   const grouped=new Map();for(const n of pending){if(owner.startsWith('org:')&&n.email&&attempted<8){grouped.set(n.email,(grouped.get(n.email)||[]).concat(n));}}

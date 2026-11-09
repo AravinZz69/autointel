@@ -15,16 +15,17 @@ export default async function(req,res){
   db.query("SELECT count(*)::int AS n FROM fleet_drivers WHERE owner_id=$1 AND status='active'",[sc.id])
  ]);
  const vehicles=vr.rows, metrics={total:vehicles.length,compliant:0,at_risk:0,expiring_7:0,expiring_30:0,expiring_60:0,open_challans:cr.rows[0].n,open_work_orders:wr.rows[0].n,monthly_cost:Number(er.rows[0].n),drivers:dr.rows[0].n,failed_inspections:ir.rows[0].n};
- let health=0,completeness=0;const expiry=[],scores=[],fuel={},makes={},ages={},months={},state={};
+ let health=0,completeness=0;const expiry=[],scores=[],fuel={},makes={},ages={},months={},state={},expiring7=new Set(),expiring30=new Set(),expiring60=new Set();
  const now=new Date();
  for(const v of vehicles){const h=evaluate(v,cfg);health+=h.score;completeness+=h.completeness.pct;scores.push(h.score);
   const bad=h.items.some(x=>x.status==='expired'),soon=h.items.some(x=>x.status==='due_soon'),unknown=h.items.some(x=>x.status==='unknown');
   if(!bad&&!soon&&!unknown)metrics.compliant++;if(bad||soon||unknown||h.score<60)metrics.at_risk++;
-  for(const it of h.items){if(it.days!==null&&it.days>=0&&it.days<=60){expiry.push({vehicle_id:v.id,reg_no:v.reg_no,item:it.label,date:it.date,days:it.days,status:it.status});if(it.days<=7)metrics.expiring_7++;if(it.days<=30)metrics.expiring_30++;if(it.days<=60)metrics.expiring_60++;}}
+  for(const it of h.items){if(it.days!==null&&it.days>=0&&it.days<=60){expiry.push({vehicle_id:v.id,reg_no:v.reg_no,item:it.label,date:it.date,days:it.days,status:it.status});if(it.days<=7)expiring7.add(v.id);if(it.days<=30)expiring30.add(v.id);if(it.days<=60)expiring60.add(v.id);}}
   fuel[v.fuel||'Unknown']=(fuel[v.fuel||'Unknown']||0)+1;makes[v.make||'Unknown']=(makes[v.make||'Unknown']||0)+1;
   const age=v.mfg_year?now.getFullYear()-v.mfg_year:null;if(age!==null){const bucket=Math.floor(age/3)*3+'-'+(Math.floor(age/3)*3+2);ages[bucket]=(ages[bucket]||0)+1;}
   const st=(v.reg_no||'').slice(0,2);state[st]=(state[st]||0)+1;
  }
+ metrics.expiring_7=expiring7.size;metrics.expiring_30=expiring30.size;metrics.expiring_60=expiring60.size;
  const monthRows=(await db.query("SELECT to_char(date_trunc('month',occurred_on),'YYYY-MM') AS month,category,sum(amount)::numeric(14,2) AS amount FROM fleet_expenses WHERE owner_id=$1 AND occurred_on>=date_trunc('month',current_date)-interval '5 months' GROUP BY 1,2 ORDER BY 1",[sc.id])).rows;
  for(const x of monthRows){months[x.month]=months[x.month]||{};months[x.month][x.category]=Number(x.amount);}
  const orders=(await db.query("SELECT id,vehicle_id,title,category,status,cost,due_date FROM fleet_work_orders WHERE owner_id=$1 AND status IN ('open','in_progress') ORDER BY due_date NULLS LAST LIMIT 12",[sc.id])).rows;
