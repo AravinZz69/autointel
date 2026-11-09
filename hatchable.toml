@@ -51,3 +51,88 @@ owner_column = "user_id"
 read = "own"
 write = "own"
 owner_column = "user_id"
+
+[db.tables.challans]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.vehicle_logs]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_drivers]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_assignments]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_inspections]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_work_orders]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_expenses]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_incidents]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_tasks]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_telemetry]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_compliance_rules]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_api_keys]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_webhooks]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_share_links]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_groups]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_policies]
+read = "own"
+write = "own"
+owner_column = "owner_id"
+
+[db.tables.fleet_driver_events]
+read = "own"
+write = "own"
+owner_column = "owner_id"

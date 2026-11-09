@@ -1,6 +1,6 @@
 import { db } from 'hatchable';
 import { scope,canWrite,canDriverWrite,audit } from 'lib/audit.js';
-export const access='user';export const methods=['GET','POST','PATCH'];
+export const access='user';export const methods=['GET','POST','PUT'];
 const DATE=/^\d{4}-\d{2}-\d{2}$/;
 export default async function(req,res){
  const sc=await scope(req);

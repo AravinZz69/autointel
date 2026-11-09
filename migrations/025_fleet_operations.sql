@@ -86,6 +86,11 @@ CREATE TABLE IF NOT EXISTS fleet_api_keys (
  name text NOT NULL, key_hash text NOT NULL, scopes jsonb NOT NULL DEFAULT '[]'::jsonb,
  last_used_at timestamptz, revoked_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS fleet_api_key_usage (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), api_key_id uuid NOT NULL REFERENCES fleet_api_keys(id) ON DELETE CASCADE,
+ event text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS fleet_api_key_usage_rate_idx ON fleet_api_key_usage(api_key_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS fleet_webhooks (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id text NOT NULL,
  target_url text NOT NULL, events jsonb NOT NULL DEFAULT '[]'::jsonb,

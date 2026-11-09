@@ -1,6 +1,6 @@
 import { db } from 'hatchable';
 import { audit } from 'lib/audit.js';
-export const access='user';export const methods=['GET','PATCH'];
+export const access='user';export const methods=['GET','PUT'];
 export default async function(req,res){
  const user=String(req.user.id);
  if(req.method==='GET'){
