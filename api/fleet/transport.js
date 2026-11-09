@@ -24,6 +24,7 @@ export default async function(req,res){
      COALESCE(s.average_efficiency_kmpl,0) AS configured_efficiency,
      s.left_load_pct,s.right_load_pct,
      d.id AS driver_id,d.full_name AS driver_name,d.email AS driver_email,
+     CASE WHEN $2 IN ('admin','fleet_manager') THEN d.phone ELSE NULL END AS driver_phone,
      a.assigned_at,
      COALESCE(loads.current_load_tons,0) AS current_load_tons,
      COALESCE(wo.open_orders,0)::int AS open_work_orders,
@@ -35,7 +36,7 @@ export default async function(req,res){
    LEFT JOIN LATERAL (SELECT sum(cargo_weight_tons) AS current_load_tons FROM fleet_shipments WHERE vehicle_id=v.id AND owner_id=v.owner_id AND status='in_transit') loads ON true
    LEFT JOIN LATERAL (SELECT count(*) AS open_orders FROM fleet_work_orders WHERE vehicle_id=v.id AND owner_id=v.owner_id AND status IN ('open','in_progress')) wo ON true
    LEFT JOIN LATERAL (SELECT latitude,longitude,event_at FROM fleet_telemetry WHERE vehicle_id=v.id AND owner_id=v.owner_id AND latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY event_at DESC LIMIT 1) tel ON true
-   WHERE v.owner_id=$1 ORDER BY v.created_at DESC LIMIT 200`,[sc.id]),
+   WHERE v.owner_id=$1 ORDER BY v.created_at DESC LIMIT 200`,[sc.id,sc.role]),
   db.query(`SELECT sh.id,sh.tracking_number,sh.cargo_name,sh.origin,sh.destination,sh.status,
     sh.cargo_weight_tons,sh.cargo_volume_m3,sh.eta,sh.started_at,sh.delivered_at,sh.created_at,
     sh.origin_latitude,sh.origin_longitude,sh.destination_latitude,sh.destination_longitude,
