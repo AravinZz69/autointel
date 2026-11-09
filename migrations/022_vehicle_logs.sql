@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS vehicle_logs (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), vehicle_id UUID NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE, owner_id TEXT NOT NULL, kind TEXT NOT NULL, log_date DATE NOT NULL, odometer INT, amount NUMERIC, litres NUMERIC, place TEXT, note TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now())

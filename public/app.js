@@ -45,6 +45,7 @@
     ['vehicles', 'Vehicles', 'M5 17l2-6h10l2 6M7 17v2M17 17v2M4 17h16'],
     ['add', 'Add vehicle', 'M12 5v14M5 12h14'],
     ['documents', 'Documents', 'M7 3h7l4 4v14H7zM14 3v5h5M10 13h5M10 17h5'],
+    ['fleetops', 'Fleet operations', 'M3 3h18v18H3zM3 9h18M9 21V9'],
     ['fleet', 'Dealer & fleet', 'M3 12h18M5 12l2-6h10l2 6M6 12v5M18 12v5M4 17h16'],
     ['workspace', 'Organisations', 'M3 7h18v14H3zM7 7V4h10v3'],
     ['provider', 'Data providers', 'M4 8h16M6 8V5h12v3M6 8v11h12V8M9 12h6'],
@@ -145,8 +146,8 @@
   function shell() {
     const groups = [
       ['CORE', NAV.slice(0, 4)],
-      ['WORKSPACE', NAV.slice(4, 6)],
-      ['INTELLIGENCE', NAV.slice(6, 9)],
+      ['WORKSPACE', NAV.slice(4, 7)],
+      ['INTELLIGENCE', NAV.slice(7, 10)],
       ['OPERATIONS', NAV.slice(9)]
     ];
     $('#root').innerHTML = `<div class="shell"><button class="btn s menu-btn" onclick="document.querySelector('.side').classList.toggle('open')">☰ Menu</button>

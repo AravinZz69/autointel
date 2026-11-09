@@ -36,3 +36,18 @@ owner_column = "owner_id"
 read = "own"
 write = "own"
 owner_column = "user_id"
+
+[db.tables.notifications]
+read = "own"
+write = "own"
+owner_column = "user_id"
+
+[db.tables.org_members]
+read = "own"
+write = "own"
+owner_column = "user_id"
+
+[db.tables.fleet_notifications]
+read = "own"
+write = "own"
+owner_column = "user_id"

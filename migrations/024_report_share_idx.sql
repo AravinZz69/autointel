@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX IF NOT EXISTS reports_share_uq ON reports (share_token)

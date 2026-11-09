@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS challans (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), vehicle_id UUID NOT NULL REFERENCES vehicles(id) ON DELETE CASCADE, owner_id TEXT NOT NULL, ref TEXT, offence TEXT, amount INT, issued_on DATE, status TEXT NOT NULL DEFAULT 'pending', source TEXT NOT NULL DEFAULT 'synthetic', created_at TIMESTAMPTZ NOT NULL DEFAULT now())
