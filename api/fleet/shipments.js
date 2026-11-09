@@ -3,7 +3,6 @@ import { scope,canWrite,audit } from 'lib/audit.js';
 import { startTrace } from 'lib/perf.js';
 export const access='user';export const methods=['GET','POST','PUT'];
 const validCoord=(v,min,max)=>v==null||v===''?null:(Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v):NaN);
-const dateOrNull=v=>v?new Date(v):null;
 export default async function(req,res){
  const sc=await scope(req);
  if(req.method==='GET'){

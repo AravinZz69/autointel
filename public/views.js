@@ -6,69 +6,7 @@
  A.icon=icon;
  A.navLabel=()=>nav;
  A.shellNav=()=>'<div class="nav-label">Workspace</div>'+nav.map(n=>n[2]?'<div class="nav-label">'+n[2]+'</div><a href="#/'+n[0]+'" data-n="'+n[0]+'">'+icon(icons[n[0]])+n[1]+'</a>':'<a href="#/'+n[0]+'" data-n="'+n[0]+'">'+icon(icons[n[0]])+n[1]+'</a>').join('');
- A.views.activityLegacy=async()=>{
-  const results=await Promise.all([
-   A.api('/dashboard'),
-   A.api('/vehicles/list').catch(()=>[]),
-   A.api('/documents/list').catch(()=>({documents:[]}))
-  ]);
-  const d=results[0],c=d.counts||{total:0,expired:0,due_soon:0,healthy:0};
-  const vehicles=Array.isArray(results[1])?results[1]:[];
-  const documents=(results[2]&&results[2].documents)||[];
-  const email=(A.me.user.email||'AutoIntel member');
-  const role=((A.me.profile&&A.me.profile.role)||'consumer').replace(/_/g,' ');
-  const initials=email.slice(0,1).toUpperCase();
-  const verified=vehicles.filter(v=>v.verified).length;
-  const missing=vehicles.filter(v=>['make','model','mfg_year','fuel','insurance_expiry','puc_expiry'].some(k=>v[k]===null||v[k]===undefined||v[k]==='')).length;
-  const dateLabel=function(s){if(!s)return 'Date not recorded';const dt=new Date(s);return Number.isNaN(dt.getTime())?'Date not recorded':dt.toLocaleDateString(undefined,{month:'short',day:'numeric'});};
-  const timeLabel=function(s){if(!s)return 'Recently';const dt=new Date(s);return Number.isNaN(dt.getTime())?'Recently':dt.toLocaleDateString(undefined,{month:'short',day:'numeric'});};
-  const statusFor=function(v){return v.health&&v.health.items&&v.health.items.some(i=>i.status==='expired')?'expired':v.health&&v.health.items&&v.health.items.some(i=>i.status==='due_soon')?'due_soon':'valid';};
-  const vehicleCards=vehicles.slice(0,4).map((v,i)=>'<a class="adash-vehicle-card" href="#/vehicle/'+e(v.id)+'"><div class="adash-car-art adash-art-'+(i%4)+'"><span class="adash-art-label">ILLUSTRATIVE IMAGE</span><span class="adash-art-number">0'+(i+1)+'</span></div><div class="adash-vehicle-info"><div class="adash-vehicle-title"><div><b>'+e((v.make||'Vehicle')+' '+(v.model||'Profile'))+'</b><small>'+e(v.variant||v.fuel||'Details available in profile')+'</small></div>'+A.badge(statusFor(v))+'</div><div class="adash-vehicle-meta"><span class="plate">'+e(v.reg_no)+'</span><span>'+e(v.mfg_year||'Year unknown')+'</span><span>'+e(v.source||'manual')+'</span></div><div class="adash-card-foot"><span>Open vehicle profile</span><b>↗</b></div></div></a>').join('');
-  const activity=[];
-  vehicles.slice(0,5).forEach(v=>activity.push({at:v.created_at||v.updated_at||'',kind:'vehicle',title:'Vehicle profile',detail:e(v.reg_no)+' · '+e([v.make,v.model].filter(Boolean).join(' ')||'Details incomplete'),date:timeLabel(v.created_at||v.updated_at),href:'#/vehicle/'+e(v.id)}));
-  documents.slice(0,5).forEach(doc=>activity.push({at:doc.created_at||'',kind:'document',title:'Document added',detail:e(String(doc.doc_type||'Document').toUpperCase())+' · '+e(doc.reg_no||'Vehicle record'),date:timeLabel(doc.created_at),href:'#/vehicle/'+e(doc.vehicle_id)}));
-  activity.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
-  const activityHtml=activity.slice(0,5).map(a=>'<a class="adash-feed-item" href="'+a.href+'"><span class="adash-feed-icon '+a.kind+'">'+(a.kind==='document'?icon(icons.documents):icon(icons.vehicles))+'</span><span class="adash-feed-copy"><b>'+a.title+'</b><small>'+a.detail+'</small><em>'+e(a.date)+'</em></span><span class="adash-feed-arrow">↗</span></a>').join('');
-  const reminderHtml=(d.upcoming||[]).slice(0,4).map(u=>'<a class="adash-reminder-item" href="#/vehicle/'+e(u.vehicle_id)+'"><span class="adash-reminder-dot '+e(u.status||'unknown')+'"></span><span><b>'+e(u.item)+'</b><small><span class="plate">'+e(u.reg_no)+'</span> · '+e(A.when(u.days))+'</small></span><strong>'+e(dateLabel(u.date))+'</strong></a>').join('');
-  A.main('<div class="activity-dashboard">'+
-   '<div class="adash-center">'+
-    '<div class="adash-topbar"><div class="adash-search">'+icon('M20 20l-4.5-4.5M18 10.5a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0')+'<input id="adash-search" type="search" placeholder="Search registrations, models, documents" aria-label="Search dashboard"><span>⌘ K</span></div><div class="adash-top-actions"><a class="adash-mini-link" href="#/provider">'+icon(icons.provider)+'<span>Provider</span></a><a class="adash-top-avatar" href="#/settings" aria-label="Account settings">'+e(initials)+'</a></div></div>'+
-    '<div class="adash-page-heading"><div><div class="adash-eyebrow">AUTOINTEL / WORKSPACE</div><h1>My Activity</h1><p>Your vehicle records, compliance tasks and recent updates in one place.</p></div><a class="adash-add-button" href="#/add">＋ Add vehicle</a></div>'+
-    '<section class="adash-profile-panel"><div class="adash-profile-main"><div class="adash-profile-avatar">'+e(initials)+'</div><div class="adash-profile-details"><div class="adash-online-pill"><i></i> Workspace active</div><h2>'+e(email)+'</h2><p>AutoIntel account · '+e(role)+'</p><div class="adash-profile-facts"><span>'+icon('M5 17l2-6h10l2 6M7 17v2M17 17v2M4 17h16')+'Vehicle intelligence workspace</span><span>'+icon('M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7zM9 12l2 2 4-4')+'Private records</span></div></div><a class="adash-edit-link" href="#/settings" title="Edit profile">'+icon('M12 20h9M16.5 3.5a2.1 2.1 0 013 3L8 18l-4 1 1-4Z')+'</a></div><div class="adash-profile-stats"><div><span>Total vehicles</span><b>'+c.total+'</b></div><div><span>Confirmed records</span><b>'+verified+'</b></div><div><span>Documents stored</span><b>'+documents.length+'</b></div></div><div class="adash-profile-rules"><i></i><i></i><i></i></div></section>'+
-    '<section class="adash-section"><div class="adash-section-heading"><div><h2>My Summary</h2><p>Items that may need action</p></div><span class="adash-period">Current records <span>⌄</span></span></div><div class="adash-summary-grid">'+
-     '<a class="adash-summary-card summary-green" href="#/documents"><span class="adash-summary-arrow">↗</span><b>Documents<br>to review</b><strong>'+Number(d.docs_to_review||0)+'</strong><small>OCR or manual confirmation</small></a>'+
-     '<a class="adash-summary-card summary-teal" href="#/reminders"><span class="adash-summary-arrow">↗</span><b>Expiring<br>soon</b><strong>'+Number(c.due_soon||0)+'</strong><small>Vehicle records with due dates</small></a>'+
-     '<a class="adash-summary-card summary-rose" href="#/vehicles"><span class="adash-summary-arrow">↗</span><b>Expired<br>records</b><strong>'+Number(c.expired||0)+'</strong><small>Requires follow-up</small></a>'+
-    '</div></section>'+
-    '<section class="adash-section adash-vehicles-section"><div class="adash-section-heading"><div><h2>Vehicles in your workspace <span class="adash-count">('+vehicles.length+')</span></h2><p>Open a profile to review its details and documents.</p></div><a class="adash-view-all" href="#/vehicles">View all <span>→</span></a></div>'+
-     (vehicles.length?'<div class="adash-vehicle-grid" id="adash-vehicle-grid">'+vehicleCards+'</div>':'<div class="adash-empty-vehicles"><div class="adash-empty-mark">'+icon(icons.vehicles)+'</div><div><h3>Your vehicle workspace starts here</h3><p>Add a registration to create a profile, track documents and calculate compliance status.</p><a class="adash-add-button" href="#/add">＋ Add your first vehicle</a></div></div>')+
-     '<div class="adash-more-links"><a href="#/documents">'+icon(icons.documents)+' Document vault</a><a href="#/advisor">'+icon(icons.advisor)+' Ask AI advisor</a><a href="#/reports">'+icon(icons.reports)+' Reports & PDFs</a></div>'+
-    '</section>'+
-    '<section class="adash-section adash-data-quality"><div class="adash-section-heading"><div><h2>Data completeness</h2><p>Records with one or more key fields missing</p></div><a class="adash-view-all" href="#/fleet">Review inventory <span>→</span></a></div><div class="adash-quality-bar"><span style="width:'+(vehicles.length?Math.round((vehicles.length-missing)/vehicles.length*100):0)+'%"></span></div><div class="adash-quality-foot"><b>'+(vehicles.length?Math.round((vehicles.length-missing)/vehicles.length*100):0)+'% complete</b><span>'+missing+' of '+vehicles.length+' profiles need more information</span></div></section>'+
-   '</div>'+
-   '<aside class="adash-rail"><div class="adash-rail-heading"><div><div class="adash-eyebrow">WORKSPACE PULSE</div><h2>Live Feed</h2></div><button id="adash-refresh" class="adash-refresh" aria-label="Refresh dashboard">↻</button></div>'+
-    '<div class="adash-rail-status"><span class="adash-live-dot"></span><div><b>AutoIntel system</b><small>Dashboard connected</small></div><span class="adash-status-ok">ACTIVE</span></div>'+
-    '<section class="adash-feed-section"><div class="adash-rail-section-title"><h3>Recent activity</h3><span>'+activity.length+'</span></div>'+
-     (activityHtml||'<div class="adash-feed-empty"><span class="adash-feed-empty-icon">'+icon('M12 8v4l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0')+'</span><b>No recent activity yet</b><p>New vehicle profiles and document uploads will appear here.</p></div>')+
-    '</section>'+
-    '<section class="adash-feed-section adash-reminders"><div class="adash-rail-section-title"><h3>Upcoming & overdue</h3><a href="#/reminders">View all ↗</a></div>'+
-     (reminderHtml||'<div class="adash-quiet-empty">No dated actions to show. Add vehicle expiry dates to start tracking reminders.</div>')+
-    '</section>'+
-    '<section class="adash-provider-card"><span class="adash-provider-icon">'+icon(icons.provider)+'</span><div><b>Vehicle data gateway</b><p>Authorised provider integration status</p><span class="adash-demo-pill">DEMO MODE</span></div><a href="#/provider" aria-label="Open provider settings">↗</a></section>'+
-    '<section class="adash-ai-card"><div class="adash-ai-orb">AI</div><div><span class="adash-eyebrow">INTELLIGENCE ASSISTANT</span><h3>Need help with a vehicle?</h3><p>Get explanations and practical next steps grounded in saved records.</p><a href="#/advisor">Open AI advisor <span>→</span></a></div></section>'+
-    '<div class="adash-rail-footer"><span>AutoIntel / Workspace</span><a href="#/settings">Settings</a></div>'+
-   '</aside>'+
-  '</div>');
-  const search=$('#adash-search');
-  if(search)search.oninput=function(){
-   const q=search.value.toLowerCase().trim();
-   if($('#adash-vehicle-grid'))$('#adash-vehicle-grid').querySelectorAll('.adash-vehicle-card').forEach(card=>card.style.display=card.textContent.toLowerCase().includes(q)?'':'none');
-   const feed=document.querySelector('.adash-feed-section');
-   if(feed&&q)feed.querySelectorAll('.adash-feed-item').forEach(item=>item.style.display=item.textContent.toLowerCase().includes(q)?'':'none');
-  };
-  if($('#adash-refresh'))$('#adash-refresh').onclick=()=>A.go('#/dashboard');
- };
- function feature(t,d,href,ic){return '<a href="#/'+href+'" class="feature-card"><div class="mini-icon">'+icon(ic)+'</div><div><h3>'+t+'</h3><p>'+d+'</p></div></a>'}
+
  A.views.fleet=async()=>{
   const list=await A.api('/vehicles/list');
   const attention=list.filter(v=>v.health.items.some(i=>i.status==='expired'||i.status==='due_soon')||!v.verified);

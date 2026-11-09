@@ -8,14 +8,14 @@ export default async function(req,res){
  if(req.method==='GET'){
   const [drivers,orders,inspections,expenses,incidents,tasks,telemetry,assignments,policies]=await Promise.all([
    db.query("SELECT id,full_name,email,CASE WHEN $2 IN ('admin','fleet_manager') THEN phone ELSE NULL END AS phone_authorized,CASE WHEN phone IS NULL THEN NULL ELSE '••••'||right(phone,4) END AS phone_masked,CASE WHEN licence_number IS NULL THEN NULL ELSE '••••'||right(licence_number,4) END AS licence_masked,licence_expiry,status,created_at FROM fleet_drivers WHERE owner_id=$1 ORDER BY full_name",[sc.id,sc.role]),
-   db.query('SELECT * FROM fleet_work_orders WHERE owner_id=$1 ORDER BY opened_at DESC LIMIT 100',[sc.id]),
-   db.query('SELECT * FROM fleet_inspections WHERE owner_id=$1 ORDER BY inspected_at DESC LIMIT 100',[sc.id]),
-   db.query('SELECT * FROM fleet_expenses WHERE owner_id=$1 ORDER BY occurred_on DESC LIMIT 200',[sc.id]),
-   db.query('SELECT * FROM fleet_incidents WHERE owner_id=$1 ORDER BY incident_date DESC LIMIT 100',[sc.id]),
-   db.query("SELECT * FROM fleet_tasks WHERE owner_id=$1 ORDER BY due_date NULLS LAST,created_at DESC LIMIT 200",[sc.id]),
+   db.query('SELECT id,vehicle_id,title,category,status,vendor,cost,downtime_hours,due_date,opened_at,completed_at,notes FROM fleet_work_orders WHERE owner_id=$1 ORDER BY opened_at DESC LIMIT 100',[sc.id]),
+   db.query('SELECT id,vehicle_id,driver_id,template,vehicle_type,result,items,photos,notes,inspected_at FROM fleet_inspections WHERE owner_id=$1 ORDER BY inspected_at DESC LIMIT 100',[sc.id]),
+   db.query('SELECT id,vehicle_id,category,amount,occurred_on,litres,odometer,vendor,note FROM fleet_expenses WHERE owner_id=$1 ORDER BY occurred_on DESC LIMIT 200',[sc.id]),
+   db.query('SELECT id,vehicle_id,driver_id,incident_date,kind,severity,status,description,photos,claim_reference FROM fleet_incidents WHERE owner_id=$1 ORDER BY incident_date DESC LIMIT 100',[sc.id]),
+   db.query("SELECT id,vehicle_id,title,category,priority,status,assignee,due_date,source_key,created_at,completed_at FROM fleet_tasks WHERE owner_id=$1 ORDER BY due_date NULLS LAST,created_at DESC LIMIT 200",[sc.id]),
    db.query('SELECT id,vehicle_id,event_at,odometer,event_type,severity,payload FROM fleet_telemetry WHERE owner_id=$1 ORDER BY event_at DESC LIMIT 100',[sc.id]),
    db.query('SELECT id,vehicle_id,driver_id,assigned_at,unassigned_at FROM fleet_assignments WHERE owner_id=$1 ORDER BY assigned_at DESC LIMIT 100',[sc.id]),
-   db.query('SELECT * FROM fleet_policies WHERE owner_id=$1 ORDER BY renewal_date LIMIT 100',[sc.id])
+   db.query('SELECT id,vehicle_id,insurer,policy_number,policy_type,start_date,renewal_date,premium,agent_name,agent_email,status,created_at FROM fleet_policies WHERE owner_id=$1 ORDER BY renewal_date LIMIT 100',[sc.id])
   ]);
   return res.json({drivers:drivers.rows,work_orders:orders.rows,inspections:inspections.rows,expenses:expenses.rows,incidents:incidents.rows,tasks:tasks.rows,telemetry:telemetry.rows,assignments:assignments.rows,policies:policies.rows,role:sc.role});
  }
