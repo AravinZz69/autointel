@@ -17,7 +17,7 @@
 <body>
 <div id="bar"></div><div id="boot"><div class="spinner"></div><small>Preparing your workspace…</small></div><div id="root"></div><div id="toast"></div>
 <script defer src="/app.js"></script>
-<script defer src="/views.js"></script>
+<!-- page bundle views.js is loaded on-demand per route -->
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>
 </body>
 </html>

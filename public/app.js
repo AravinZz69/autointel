@@ -237,7 +237,17 @@
     report: '/details.js',
     dashboard: '/fleet-ui.js',
     fleetops: '/fleet-ui.js',
-    shipments: '/fleet-ui.js'
+    shipments: '/fleet-ui.js',
+    vehicles: '/views.js',
+    add: '/views.js',
+    documents: '/views.js',
+    fleet: '/views.js',
+    workspace: '/views.js',
+    provider: '/views.js',
+    reports: '/views.js',
+    reminders: '/views.js',
+    admin: '/views.js',
+    settings: '/views.js'
   };
   const loadedBundles = new Map();
   function loadBundle(src) {

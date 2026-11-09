@@ -6,7 +6,7 @@
  A.icon=icon;
  A.navLabel=()=>nav;
  A.shellNav=()=>'<div class="nav-label">Workspace</div>'+nav.map(n=>n[2]?'<div class="nav-label">'+n[2]+'</div><a href="#/'+n[0]+'" data-n="'+n[0]+'">'+icon(icons[n[0]])+n[1]+'</a>':'<a href="#/'+n[0]+'" data-n="'+n[0]+'">'+icon(icons[n[0]])+n[1]+'</a>').join('');
- A.views.dashboard=async()=>{
+ A.views.activityLegacy=async()=>{
   const results=await Promise.all([
    A.api('/dashboard'),
    A.api('/vehicles/list').catch(()=>[]),
