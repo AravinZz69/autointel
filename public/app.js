@@ -41,11 +41,12 @@
   A.btn = async (el, fn) => { el.disabled = true; const t = el.textContent; try { await fn(); } catch (x) { A.fail(x); } finally { el.disabled = false; el.textContent = t; } };
 
   const NAV = [
-    ['dashboard', 'Overview', 'M3 3h7v7H3zM14 3h7v4h-7zM14 10h7v11h-7zM3 14h7v7H3z'],
+    ['dashboard', 'Insights', 'M3 3h7v7H3zM14 3h7v4h-7zM14 10h7v11h-7zM3 14h7v7H3z'],
     ['vehicles', 'Vehicles', 'M5 17l2-6h10l2 6M7 17v2M17 17v2M4 17h16'],
     ['add', 'Add vehicle', 'M12 5v14M5 12h14'],
     ['documents', 'Documents', 'M7 3h7l4 4v14H7zM14 3v5h5M10 13h5M10 17h5'],
-    ['fleetops', 'Fleet operations', 'M3 3h18v18H3zM3 9h18M9 21V9'],
+    ['fleetops', 'Fleet command', 'M3 3h18v18H3zM3 9h18M9 21V9'],
+    ['shipments', 'Shipment tracking', 'M3 4h11v13H3zM14 9h4l3 4v4h-7zM7 20a2 2 0 100-4 2 2 0 000 4zM18 20a2 2 0 100-4 2 2 0 000 4z'],
     ['fleet', 'Dealer & fleet', 'M3 12h18M5 12l2-6h10l2 6M6 12v5M18 12v5M4 17h16'],
     ['workspace', 'Organisations', 'M3 7h18v14H3zM7 7V4h10v3'],
     ['provider', 'Data providers', 'M4 8h16M6 8V5h12v3M6 8v11h12V8M9 12h6'],
@@ -145,10 +146,11 @@
 
   function shell() {
     const groups = [
-      ['CORE', NAV.slice(0, 4)],
-      ['WORKSPACE', NAV.slice(4, 7)],
-      ['INTELLIGENCE', NAV.slice(7, 10)],
-      ['OPERATIONS', NAV.slice(9)]
+      ['INSIGHTS', NAV.slice(0, 1)],
+      ['FLEET OPERATIONS', NAV.slice(1, 7)],
+      ['WORKSPACE', NAV.slice(7, 9)],
+      ['INTELLIGENCE', NAV.slice(9, 11)],
+      ['ADMINISTRATION', NAV.slice(11)]
     ];
     $('#root').innerHTML = `<div class="shell"><button class="btn s menu-btn" onclick="document.querySelector('.side').classList.toggle('open')">☰ Menu</button>
 <aside class="side"><div class="logo"><i>${icon('M5 17l2-6h10l2 6M7 17v2M17 17v2').replace('currentColor', '#17211d')}</i><div>AutoIntel<small>Vehicle intelligence</small></div></div>
