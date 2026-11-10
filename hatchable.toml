@@ -5,8 +5,8 @@ enabled = true
 providers = ["email"]
 
 [ai]
-required = true
-description = "Powers the AI Vehicle Advisor, document OCR extraction and AI report summaries."
+required = false
+description = "Optional Hatchable AI fallback. AutoIntel uses OpenRouter when OPENROUTER_API_KEY is connected."
 
 [db.tables.profiles]
 read = "own"
@@ -161,3 +161,8 @@ owner_column = "owner_id"
 read = "own"
 write = "own"
 owner_column = "owner_id"
+
+[[secret]]
+name = "OPENROUTER_API_KEY"
+required = false
+description = "OpenRouter API key used server-side for AutoIntel AI chat, reports, fleet analysis and vision-based document and vehicle-photo extraction."
