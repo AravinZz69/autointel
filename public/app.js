@@ -456,6 +456,15 @@ ${d.docs_to_review ? `<p style="margin-top:16px"><span class="badge pending">${d
   };
 
   async function boot() {
+    const pathname = location.pathname || '/';
+    if (pathname !== '/' && pathname !== '/index.html') {
+      $('#boot').classList.add('off');
+      A.setMeta('Page not found','The AutoIntel page you requested could not be found. Return to the homepage or open your workspace.');
+      const robots = document.querySelector('meta[name="robots"]');
+      if (robots) robots.content = 'noindex,follow';
+      $('#root').innerHTML = '<main class="ai-not-found public-path-404"><div class="ai-404-code">404</div><h1>This page does not exist</h1><p>The address may be incorrect, or the page may have moved.</p><div class="row"><a class="btn p" href="/">Go to AutoIntel home</a><a class="btn" href="/login?next=%2F%23%2Fdashboard">Open workspace</a></div></main>';
+      return;
+    }
     try {
       A.me = await A.api('/me');
     } catch (x) { A.me = null; }
