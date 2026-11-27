@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101a17">
+<title>AutoIntel · Vehicle &amp; Fleet Intelligence</title>
+<meta name="robots" content="index,follow">
 <meta name="description" content="AutoIntel brings vehicle records, compliance, documents, fleet operations and shipment tracking into one source-aware workspace.">
 <meta property="og:title" content="AutoIntel · Vehicle Intelligence">
 <meta property="og:description" content="Vehicle records, inspections, compliance and fleet operations in one workspace.">
@@ -15,7 +17,7 @@
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div id="bar"></div><div id="boot"><div class="spinner"></div><small>Preparing your workspace…</small></div><div id="root"></div><div id="toast"></div>
+<div id="bar" aria-hidden="true"></div><div id="boot" role="status" aria-live="polite"><div class="spinner"></div><small>Preparing your workspace…</small></div><div id="root"></div><div id="toast" aria-live="polite" aria-atomic="true"></div>
 <script defer src="/app.js"></script>
 <!-- page bundle views.js is loaded on-demand per route -->
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script>

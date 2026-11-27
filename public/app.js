@@ -52,10 +52,18 @@
   };
   A.debounce = (fn, wait = 250) => { let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), wait); }; };
   A.setMeta = (title, description) => {
-    document.title = title + ' · AutoIntel';
+    const fullTitle = title + ' · AutoIntel';
+    const summary = description || 'AutoIntel vehicle intelligence workspace for fleet records, compliance, inspections and operations.';
+    document.title = fullTitle;
     let meta = document.querySelector('meta[name="description"]');
     if (!meta) { meta = document.createElement('meta'); meta.name = 'description'; document.head.appendChild(meta); }
-    meta.content = description || 'AutoIntel vehicle intelligence workspace for fleet records, compliance, inspections and operations.';
+    meta.content = summary;
+    let ogTitle = document.querySelector('meta[property="og:title"]');
+    if (!ogTitle) { ogTitle = document.createElement('meta'); ogTitle.setAttribute('property','og:title'); document.head.appendChild(ogTitle); }
+    ogTitle.content = fullTitle;
+    let ogDescription = document.querySelector('meta[property="og:description"]');
+    if (!ogDescription) { ogDescription = document.createElement('meta'); ogDescription.setAttribute('property','og:description'); document.head.appendChild(ogDescription); }
+    ogDescription.content = summary;
   };
   const perfState = { lcp: null, cls: 0, interaction: null };
   try {
@@ -91,8 +99,11 @@
   };
   A.toast = (m, err) => {
     const d = document.createElement('div');
-    d.textContent = m; if (err) d.className = 'err';
-    $('#toast').appendChild(d); setTimeout(() => d.remove(), 3800);
+    d.textContent = m;
+    d.className = err ? 'err' : 'success';
+    d.setAttribute('role', err ? 'alert' : 'status');
+    $('#toast').appendChild(d);
+    setTimeout(() => d.remove(), 4200);
   };
   A.fail = (x) => A.toast(x.message || String(x), true);
   A.main = (html) => { const m = $('main'); m.innerHTML = html; m.style.animation = 'none'; m.offsetHeight; m.style.animation = ''; window.scrollTo(0, 0); };
@@ -185,6 +196,39 @@
 </main>
 <footer class="landing-footer"><div class="landing-footer-main"><a class="landing-brand" href="/"><span class="landing-mark">AI</span><span>AutoIntel<small>VEHICLE INTELLIGENCE</small></span></a><p>Clarity across vehicle records, documents and decisions.</p><div class="landing-footer-start"><span>READY TO START?</span><b>Bring your vehicle records into focus.</b><a href="/login?next=%2F%23%2Fadd">Create your workspace <strong>↗</strong></a><small>Sign-in is required before private vehicle data can be saved.</small></div></div><div class="landing-footer-links"><div><b>PLATFORM</b><a href="#capabilities">Vehicle profiles</a><a href="#capabilities">Document intelligence</a><a href="#how-it-works">Rules & reminders</a></div><div><b>WORKFLOWS</b><a href="#teams">Vehicle owners</a><a href="#teams">Dealers & fleets</a><a href="#teams">Service teams</a></div><div><b>YOUR WORKSPACE</b><a href="/login?next=%2F%23%2Fdashboard">Sign in</a><a href="/login?next=%2F%23%2Fadd">Start a vehicle check</a><a href="#trust">Security & data use</a></div></div><div class="landing-footer-bottom"><span>© ${new Date().getFullYear()} AutoIntel · Vehicle intelligence workspace</span><span>Authorised data only · Review before relying on extracted values</span></div></footer>
 </div>`;
+    const lazyBackgrounds = [
+      ['.landing-category-one .landing-category-image', "url('/assets/sedan.webp')"],
+      ['.landing-category-two .landing-category-image', "url('/assets/hatchback.webp')"],
+      ['.landing-category-three .landing-category-image', "url('/assets/suv.webp')"],
+      ['.landing-category-four .landing-category-image', "url('/assets/truck.webp')"],
+      ['.landing-teams-image', "url('/assets/two-wheeler.webp')"],
+      ['.landing-cta-image', "url('/assets/truck.webp')"]
+    ];
+    const applyBackground = (node, value) => {
+      node.style.backgroundImage = value;
+      node.style.backgroundPosition = 'center';
+      node.style.backgroundSize = 'cover';
+      node.style.backgroundRepeat = 'no-repeat';
+    };
+    if ('IntersectionObserver' in window) {
+      const backgroundObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            applyBackground(entry.target, entry.target.dataset.lazyBg || 'none');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '180px 0px' });
+      lazyBackgrounds.forEach(([selector, value]) => {
+        const node = document.querySelector(selector);
+        if (node) { node.dataset.lazyBg = value; backgroundObserver.observe(node); }
+      });
+    } else {
+      lazyBackgrounds.forEach(([selector, value]) => {
+        const node = document.querySelector(selector);
+        if (node) applyBackground(node, value);
+      });
+    }
     const lookup = $('#landing-lookup');
     if (lookup) lookup.onsubmit = (ev) => {
       ev.preventDefault();
@@ -201,11 +245,20 @@
     };
     // Footer account CTA is the single supported next action.
     const nav = document.querySelector('.landing-links');
-    if (nav) nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-      if (window.matchMedia('(max-width: 760px)').matches) nav.classList.remove('landing-links-open');
-    }));
     const navToggle = $('#landing-nav-toggle');
-    if (navToggle && nav) navToggle.onclick = () => nav.classList.toggle('landing-links-open');
+    const closeLandingNav = () => {
+      if (!nav || !navToggle) return;
+      nav.classList.remove('landing-links-open');
+      navToggle.setAttribute('aria-expanded','false');
+      navToggle.setAttribute('aria-label','Open navigation');
+    };
+    if (nav) nav.querySelectorAll('a').forEach(a => a.addEventListener('click', closeLandingNav));
+    if (navToggle && nav) navToggle.onclick = () => {
+      const open = !nav.classList.contains('landing-links-open');
+      nav.classList.toggle('landing-links-open', open);
+      navToggle.setAttribute('aria-expanded', String(open));
+      navToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    };
   }
 
   function shell() {
@@ -220,7 +273,7 @@
     $('#root').innerHTML = `<div class="shell"><button class="btn s menu-btn" id="app-menu-toggle" type="button" aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false">☰</button><button class="nav-backdrop" id="nav-backdrop" type="button" aria-label="Close navigation"></button>
 <aside class="side" id="app-sidebar"><a class="logo" href="#/dashboard" aria-label="AutoIntel home"><i>${icon('M5 17l2-6h10l2 6M7 17v2M17 17v2').replace('currentColor', '#17211d')}</i><span>AutoIntel<small>Vehicle intelligence</small></span></a>
 <nav class="nav" aria-label="Workspace navigation">${groups.map((g) => '<div class="nav-label">'+g[0]+'</div>'+g[1].map((n) => `<a href="#/${n[0]}" data-n="${n[0]}">${icon(n[2])}${n[1]}</a>`).join('')).join('')}</nav>
-<div class="foot"><b><a href="mailto:${e(userEmail)}" aria-label="Email ${e(userEmail)}">${e(userEmail)}</a></b><span class="badge unknown" id="rolebadge">${e(A.me.profile.role)}</span><br><br><a href="#" id="sign-out">Sign out</a></div></aside><main></main></div>`;
+<div class="foot"><b><a href="mailto:${e(userEmail)}" aria-label="Email ${e(userEmail)}">${e(userEmail)}</a></b><span class="badge unknown" id="rolebadge">${e(A.me.profile.role)}</span><br><br><button type="button" class="sign-out-link" id="sign-out">Sign out</button></div></aside><main></main></div>`;
     const side = $('#app-sidebar'), menu = $('#app-menu-toggle'), backdrop = $('#nav-backdrop');
     const toggle = open => { side.classList.toggle('open', open); backdrop.classList.toggle('visible', open); menu.setAttribute('aria-expanded', String(open)); menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation'); };
     menu.onclick = () => toggle(!side.classList.contains('open'));

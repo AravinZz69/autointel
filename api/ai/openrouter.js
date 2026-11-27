@@ -37,7 +37,7 @@ export default async function(req,res){
   const response=await fetch(OPENROUTER_BASE+'/models',{
    method:'GET',
    headers:{Authorization:'Bearer '+key,Accept:'application/json'},
-   timeout_ms:10000
+   signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(10000):undefined
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok){
