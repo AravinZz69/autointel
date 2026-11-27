@@ -604,12 +604,36 @@ button,a{touch-action:manipulation}
   .activity-dashboard{width:100%;max-width:100%;overflow:hidden}
   .adash-topbar,.adash-page-heading{min-width:0;flex-wrap:wrap}
 }
+.landing-mobile-auth{display:none}
 @media(max-width:380px){
   .g4,.g5,.landing-category-grid{grid-template-columns:minmax(0,1fr)}
   .landing-nav-actions{display:none}
   .landing-links{flex-wrap:wrap}
+  .landing-links .landing-mobile-auth{display:inline-flex;flex:1 1 42%;justify-content:center;padding:9px 8px;border-radius:8px;background:#f2f6ec;font-weight:700}
   .adash-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .adash-summary-card{min-width:0}
+}
+/* Final cross-page mobile overflow and interaction hardening. */
+html,body,#root{max-width:100%;overflow-x:clip}
+img,svg,video,canvas,iframe{max-width:100%}
+.shell,.shell>main,main,.activity-dashboard,.visual-ui-root,.vu-app,.vu-grid-main,.vu-panel,.card,.grid,.row,.head,.section-head{min-width:0}
+h1,h2,h3,p,small,a,button,td,th{overflow-wrap:anywhere}
+button,a,input,select,textarea{max-width:100%}
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+@media(max-width:820px){
+  .vu-grid-main{grid-template-columns:minmax(0,1fr)}
+  .vu-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vu-panel{padding:13px}
+  .vu-head-actions,.vu-page-head{flex-wrap:wrap}
+  .vu-searchline{width:100%;min-width:0}
+}
+@media(max-width:520px){
+  .vu-kpis,.vu-model-grid,.vu-two-col{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vu-fuel-flex{flex-wrap:wrap;gap:12px}
+  .vu-region-row{grid-template-columns:24px minmax(0,1fr) 48px}
+  .adash-topbar,.adash-page-heading,.adash-profile-main{min-width:0;flex-wrap:wrap}
+  .landing-nav{max-width:94vw}
+  .landing-links{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}

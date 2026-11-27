@@ -19,12 +19,13 @@
     const method = String(opt.method || 'GET').toUpperCase();
     const key = method + ':' + path + (opt.body ? ':' + JSON.stringify(opt.body) : '');
     const canCache = method === 'GET' && opt.cache !== false;
+    const canDedupe = method === 'GET' && opt.dedupe !== false;
     const now = Date.now();
     if (canCache) {
       const cached = apiCache.get(key);
       if (cached && cached.until > now) return cached.value;
-      if (apiInflight.has(key)) return apiInflight.get(key);
     }
+    if (canDedupe && apiInflight.has(key)) return apiInflight.get(key);
     const requestEpoch = cacheEpoch;
     bar(1);
     const request = (async () => {
@@ -39,14 +40,14 @@
       if (!r.ok) { const err = new Error(j.error || 'Request failed (' + r.status + ')'); err.status = r.status; throw err; }
       return j;
     })();
-    if (canCache) apiInflight.set(key, request);
+    if (canDedupe) apiInflight.set(key, request);
     try {
       const value = await request;
       if (canCache && requestEpoch === cacheEpoch) apiCache.set(key, { value, until: Date.now() + Math.min(15000, Math.max(0, Number(opt.ttl) || 5000)) });
       if (method !== 'GET') { cacheEpoch++; apiCache.clear(); }
       return value;
     } finally {
-      if (canCache && apiInflight.get(key) === request) apiInflight.delete(key);
+      if (canDedupe && apiInflight.get(key) === request) apiInflight.delete(key);
       bar(0);
     }
   };
@@ -138,7 +139,7 @@
 <header class="landing-nav">
   <a class="landing-brand" href="/" aria-label="AutoIntel home"><span class="landing-mark">AI</span><span>AutoIntel<small>VEHICLE INTELLIGENCE</small></span></a>
   <button class="landing-menu" id="landing-nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">${icon('M4 6h16M4 12h16M4 18h16')}</button>
-  <nav class="landing-links" aria-label="Main navigation"><a href="#capabilities">Platform</a><a href="#how-it-works">How it works</a><a href="#teams">For teams</a><a href="#trust">Security</a></nav>
+  <nav class="landing-links" aria-label="Main navigation"><a href="#capabilities">Platform</a><a href="#how-it-works">How it works</a><a href="#teams">For teams</a><a href="#trust">Security</a><a class="landing-mobile-auth" href="/login?next=/">Sign in</a><a class="landing-mobile-auth" href="/login?next=%2F%23%2Fdashboard">Open workspace</a></nav>
   <div class="landing-nav-actions"><a class="landing-signin" href="/login?next=/">Sign in</a><a class="landing-nav-cta" href="/login?next=%2F%23%2Fdashboard">Open workspace <span>↗</span></a></div>
 </header>
 <main class="landing-main">

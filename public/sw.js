@@ -1,5 +1,5 @@
-const CACHE='autointel-shell-v4';
-const CORE=['/','/styles.css','/app.js','/manifest.webmanifest','/icon.svg','/assets/hatchback.webp','/assets/sedan.webp','/assets/suv.webp','/assets/truck.webp','/assets/two-wheeler.webp'];
+const CACHE='autointel-shell-v5';
+const CORE=['/','/404.html','/styles.css','/app.js','/manifest.webmanifest','/icon.svg','/assets/hatchback.webp','/assets/sedan.webp','/assets/suv.webp','/assets/truck.webp','/assets/two-wheeler.webp'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
